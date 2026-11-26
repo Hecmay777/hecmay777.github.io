@@ -564,7 +564,7 @@ function toast(msg,deshacer){
   if(deshacer)$('#tUndo').onclick=()=>{deshacer();t.classList.add('hidden')};
   clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),deshacer?6000:3200);
 }
-const APP_V='2026-11-20-v14';
+const APP_V='2026-11-26-v15';
 let focoPrevio=null;
 function bloquearFondo(b){['#app','.nav','header.top'].forEach(s=>{const e=document.querySelector(s);if(e){if(b)e.setAttribute('inert','');else e.removeAttribute('inert')}})}
 function abrir(){
@@ -686,25 +686,34 @@ async function reducirImagen(f,max){
 /* Foto de un ticket sobre una mesa o una tela: se busca el papel, se recorta y se limpia el fondo y la luz para que el lector de Google vea mejor la letra pequeña. Si no se ve claro un papel, no se toca la imagen. */
 async function prepararTicket(bm,max){
   try{
-    const sw=Math.min(1,300/Math.max(bm.width,bm.height)),w=Math.max(8,Math.round(bm.width*sw)),h=Math.max(8,Math.round(bm.height*sw));
+    /* se busca dónde está la letra (oscura sobre fondo claro) y se recorta alrededor; el fondo de tela, sin letra, queda fuera */
+    const sw=Math.min(1,500/Math.max(bm.width,bm.height)),w=Math.max(8,Math.round(bm.width*sw)),h=Math.max(8,Math.round(bm.height*sw));
     const s=document.createElement('canvas');s.width=w;s.height=h;const sg=s.getContext('2d',{willReadFrequently:true});
     sg.drawImage(bm,0,0,w,h);const d=sg.getImageData(0,0,w,h).data,n=w*h;
-    let g=new Float32Array(n);for(let i=0;i<n;i++)g[i]=.299*d[4*i]+.587*d[4*i+1]+.114*d[4*i+2];
-    for(let pas=0;pas<2;pas++){const o=new Float32Array(n);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let a=0,c=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<w&&yy<h){a+=g[yy*w+xx];c++}}o[y*w+x]=a/c}g=o}
-    const hist=new Array(256).fill(0);for(let i=0;i<n;i++)hist[g[i]|0]++;
-    let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sb=0,wb=0,mx=0,th=128;
-    for(let t=0;t<256;t++){wb+=hist[t];if(!wb)continue;const wf=n-wb;if(!wf)break;sb+=t*hist[t];const mb=sb/wb,mf=(sum-sb)/wf,v=wb*wf*(mb-mf)*(mb-mf);if(v>mx){mx=v;th=t}}
-    const br=new Uint8Array(n);for(let i=0;i<n;i++)br[i]=g[i]>th?1:0;
-    const lab=new Int32Array(n);let mejor=0,mejorN=0,bb=null;const pila=new Int32Array(n);
-    for(let i=0;i<n;i++){if(!br[i]||lab[i])continue;const id=i+1;let sp=0,cnt=0,x0=w,y0=h,x1=0,y1=0;pila[sp++]=i;lab[i]=id;
-      while(sp){const p=pila[--sp],x=p%w,y=(p/w)|0;cnt++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
-        if(x>0&&br[p-1]&&!lab[p-1]){lab[p-1]=id;pila[sp++]=p-1}if(x<w-1&&br[p+1]&&!lab[p+1]){lab[p+1]=id;pila[sp++]=p+1}
-        if(y>0&&br[p-w]&&!lab[p-w]){lab[p-w]=id;pila[sp++]=p-w}if(y<h-1&&br[p+w]&&!lab[p+w]){lab[p+w]=id;pila[sp++]=p+w}}
-      if(cnt>mejorN){mejorN=cnt;mejor=id;bb=[x0,y0,x1,y1]}}
-    if(!bb)return null;
-    const ancho=bb[2]-bb[0]+1,alto=bb[3]-bb[1]+1,ratio=ancho*alto/n,relleno=mejorN/(ancho*alto);
-    if(ratio<.12||ratio>.88||relleno<.45||alto<ancho*1.1)return null; /* un ticket es alto y estrecho */
-    const mx2=Math.round(ancho*.03)+1,my2=Math.round(alto*.02)+1;
+    const g=new Float32Array(n);for(let i=0;i<n;i++)g[i]=.299*d[4*i]+.587*d[4*i+1]+.114*d[4*i+2];
+    const I=new Float64Array((w+1)*(h+1));
+    for(let y=0;y<h;y++){let fila=0;for(let x=0;x<w;x++){fila+=g[y*w+x];I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+fila}}
+    const R=7,col=new Float64Array(w),fil=new Float64Array(h);let oscuros=0;
+    for(let y=0;y<h;y++){const y0=Math.max(0,y-R),y1=Math.min(h,y+R+1);for(let x=0;x<w;x++){const x0=Math.max(0,x-R),x1=Math.min(w,x+R+1);
+      const m=(I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/((x1-x0)*(y1-y0));
+      if(m-g[y*w+x]>28){col[x]++;fil[y]++;oscuros++}}}
+    if(oscuros<n*.004)return null;
+    const rango=(p,fr)=>{const q=new Float64Array(p.length);for(let i=0;i<p.length;i++){let a=0,c=0;for(let k=-4;k<=4;k++){const j=i+k;if(j>=0&&j<p.length){a+=p[j];c++}}q[i]=a/c}
+      let mx=0;for(let i=0;i<q.length;i++)if(q[i]>mx)mx=q[i];let a=-1,z=-1;for(let i=0;i<q.length;i++)if(q[i]>mx*fr){if(a<0)a=i;z=i}return [a,z]};
+    const [cx0,cx1]=rango(col,.25),[cy0,cy1]=rango(fil,.25);
+    if(cx0<0||cy0<0)return null;
+    let bb=[cx0,cy0,cx1,cy1],ancho=cx1-cx0+1,alto=cy1-cy0+1;const ratio=ancho*alto/n;
+    let sm=0;for(let y=cy0;y<=cy1;y++)for(let x=cx0;x<=cx1;x++)sm+=g[y*w+x];const media=sm/(ancho*alto);
+    /* las capturas de pantalla son muy oscuras (modo noche) o casi blancas; un papel fotografiado queda en medio */
+    if(media<110||media>215)return null;
+    let mx2,my2;
+    if(ratio>.8||ancho>w*.75){ /* la letra llena la foto: ya está encuadrada, solo se limpia la luz; una captura (muy alta) no se toca */
+      if(bm.height/bm.width>=1.8)return null;
+      bb=[0,0,w-1,h-1];mx2=0;my2=0;
+    }else{
+      if(ratio<.12||alto<ancho*1.05)return null;
+      mx2=Math.round(ancho*.12)+1;my2=Math.round(alto*.05)+1;
+    }
     const sx=Math.max(0,bb[0]-mx2)/w*bm.width,sy=Math.max(0,bb[1]-my2)/h*bm.height,ex=Math.min(w,bb[2]+1+mx2)/w*bm.width,ey=Math.min(h,bb[3]+1+my2)/h*bm.height;
     const cw=ex-sx,ch=ey-sy,k=Math.min(1,(max||2600)/Math.max(cw,ch));
     const c=document.createElement('canvas');c.width=Math.round(cw*k);c.height=Math.round(ch*k);
@@ -777,7 +786,7 @@ function parseGenerico(texto){
   const ultimo=t=>{const m=t.match(new RegExp(P,'g'));return m?parseNum(m[m.length-1]):0};
   const items=[];let total=null,pend='',espT=false,cerrado=false;
   const add=(d,imp)=>{
-    const q=d.match(/^(\d{1,2})\s*[xX]?\s+(.+)$/),desc=(q?q[2]:d).replace(/\s+\d{1,2}$/,'').replace(/\s+/g,' ').trim();
+    const q=d.match(/^(\d{1,2})\s*[xX]?\s+(.+)$/),desc=(q?q[2]:d).replace(/\s+\d{1,2}$/,'').replace(/^[*·•\-\s]+/,'').replace(/\s+/g,' ').trim();
     if(imp>0&&desc.length>=2&&letras.test(desc))items.push({producto:desc,cant:q?+q[1]:1,importe:r2(imp),grupo:''});
   };
   L.forEach(l=>{
