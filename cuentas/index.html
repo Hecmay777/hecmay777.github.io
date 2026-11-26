@@ -564,7 +564,7 @@ function toast(msg,deshacer){
   if(deshacer)$('#tUndo').onclick=()=>{deshacer();t.classList.add('hidden')};
   clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),deshacer?6000:3200);
 }
-const APP_V='2026-11-26-v15';
+const APP_V='2026-11-26-v16';
 let focoPrevio=null;
 function bloquearFondo(b){['#app','.nav','header.top'].forEach(s=>{const e=document.querySelector(s);if(e){if(b)e.setAttribute('inert','');else e.removeAttribute('inert')}})}
 function abrir(){
@@ -1186,10 +1186,26 @@ function editar(id){
    +'<div class="row2"><label>Fecha<input type="date" id="eFecha" value="'+esc(m.fecha)+'"></label><label>Quién<select id="eQuien">'+personasOpts(m.quien)+'</select></label></div>'
    +'<label>Nota<input id="eNota" value="'+esc(m.nota)+'"></label>'
    +'<p class="muted small">Origen: '+esc(m.origen||'manual')+'</p>'
+   +'<div id="artMov"></div>'
    +(tieneTicket(m)?'<button class="btn ghost" onclick="verTicket(\''+id+'\')">🧾 Ver ticket</button>':'')
    +'<div class="row2"><button class="btn ghost danger" onclick="borrar(\''+id+'\')">Papelera</button><button class="btn" onclick="guardarEdicion(\''+id+'\')">Guardar</button></div>'
    +'<button class="btn ghost" onclick="cerrar()">Cancelar</button>';
   abrir();
+  articulosDeMov(m);
+}
+/* Lista de artículos del ticket dentro del apunte (se piden a la hoja de Google; si no hay, no se muestra nada) */
+async function articulosDeMov(m){
+  const k=String(m.importKey||'').split('#')[0],esTk=/^tk\|/.test(k);
+  if(!esTk&&m.origen!=='Mercadona')return;
+  if(!sync.url||!sync.clave)return;
+  try{
+    const j=await llamar({accion:'productosde',ticket:esTk?k:'',movId:String(m.id)});
+    const c=$('#artMov');if(!c||!j||!j.ok||!j.items||!j.items.length)return;
+    const tot=r2(j.items.reduce((a,i)=>a+i.importe,0));
+    c.innerHTML='<div style="margin:2px 0 10px"><p class="small muted" style="margin:0 0 4px">Artículos del ticket ('+j.items.length+')</p>'
+      +j.items.map(i=>'<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line,#2a2a2a);font-size:14px"><span>'+esc(i.producto)+(i.grupo?' <span class="muted small">· '+esc(i.grupo)+'</span>':'')+'</span><b style="white-space:nowrap">'+eur(i.importe)+'</b></div>').join('')
+      +'<div style="display:flex;justify-content:space-between;padding:6px 0;font-size:14px"><span class="muted">Total artículos</span><b>'+eur(tot)+'</b></div></div>';
+  }catch(e){}
 }
 async function verTicket(id){
   if(!sync.url||!sync.clave){toast('Hace falta tener conectada la hoja de Google (Ajustes)');return}
