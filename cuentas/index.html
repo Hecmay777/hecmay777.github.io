@@ -564,7 +564,7 @@ function toast(msg,deshacer){
   if(deshacer)$('#tUndo').onclick=()=>{deshacer();t.classList.add('hidden')};
   clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),deshacer?6000:3200);
 }
-const APP_V='2026-11-26-v16';
+const APP_V='2026-11-27-v17';
 let focoPrevio=null;
 function bloquearFondo(b){['#app','.nav','header.top'].forEach(s=>{const e=document.querySelector(s);if(e){if(b)e.setAttribute('inert','');else e.removeAttribute('inert')}})}
 function abrir(){
@@ -843,9 +843,15 @@ function ticketDeTexto(texto,srv){
   return t;
 }
 const tkSuma=()=>r2(tk.items.filter(i=>i.on).reduce((a,i)=>a+(Number(i.importe)||0),0));
+/* apunte creado solo por un aviso del banco: al guardar su ticket, el ticket lo sustituye */
+const esAviso=m=>/^pend\|av_/.test(String(m.importKey||''));
+function avisoDeTicket(s){
+  const t=new Date(tk.fecha).getTime();
+  return movs.find(m=>!m.borrado&&esAviso(m)&&m.tipo==='gasto'&&(Math.abs(m.importe-s)<0.01||Math.abs(m.importe-tk.total)<0.01)&&Math.abs(new Date(m.fecha).getTime()-t)<=3*864e5);
+}
 function tkDuplicado(){
   const s=tkSuma(),t=new Date(tk.fecha).getTime();
-  const por=movs.find(m=>!m.borrado&&m.tipo==='gasto'&&(Math.abs(m.importe-s)<0.01||Math.abs(m.importe-tk.total)<0.01)&&Math.abs(new Date(m.fecha).getTime()-t)<=3*864e5);
+  const por=movs.find(m=>!m.borrado&&!esAviso(m)&&m.tipo==='gasto'&&(Math.abs(m.importe-s)<0.01||Math.abs(m.importe-tk.total)<0.01)&&Math.abs(new Date(m.fecha).getTime()-t)<=3*864e5);
   if(por)return catById(por.categoria).nombre+' '+eur(por.importe)+' ('+fechaCorta(por.fecha)+')';
   const ya=movs.find(m=>!m.borrado&&String(m.importKey).startsWith('tk|'+tk.fecha+'|'+s.toFixed(2)));
   return ya?'este mismo ticket, ya guardado':'';
@@ -894,10 +900,12 @@ function guardarTicket(){
   if(tk.modo==='cat'){const g={};on.forEach(i=>g[i.cat]=r2((g[i.cat]||0)+i.importe));filas=Object.entries(g).map(([c,v])=>({cat:c,importe:v,nota:pre+catById(c).nombre}))}
   else filas=on.map(i=>({cat:i.cat,importe:i.importe,nota:pre+i.desc}));
   const idsF=[];
+  const av=avisoDeTicket(s);
+  if(av){updMov(av.id,{borrado:true});if(av.cuenta&&!tk.cuenta)tk.cuenta=av.cuenta}
   filas.forEach((f,k)=>{const m=nuevoMov({fecha:tk.fecha,tipo:'gasto',importe:f.importe,categoria:f.cat,nota:f.nota,quien:yo,origen:'ticket',importKey:key+'#'+(k+1)});if(tk.cuenta)m.cuenta=tk.cuenta;movs.push(m);idsF.push(m.id)});
   saveMovs();programarSync();guardarFotoMov(idsF,tk.fecha+' '+(tk.comercio||'Ticket')+' '+s.toFixed(2));guardarProductos(on,key,idsF[0],tk.fecha,tk.comercio);cerrar();
   vm=vmDeFecha(tk.fecha);vista='movs';render();
-  toast(filas.length+' apuntes guardados ('+eur(s)+')');
+  toast(filas.length+' apuntes guardados ('+eur(s)+')'+(av?' · sustituye al aviso del banco':''));
 }
 /* Más tarde, al importar el extracto del banco, el cargo único del ticket se reconoce como ya apuntado */
 function dupTicket(fecha,importe,tipo,usados){
