@@ -564,7 +564,7 @@ function toast(msg,deshacer){
   if(deshacer)$('#tUndo').onclick=()=>{deshacer();t.classList.add('hidden')};
   clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),deshacer?6000:3200);
 }
-const APP_V='2026-12-02-v18';
+const APP_V='2026-12-02-v19';
 let focoPrevio=null;
 function bloquearFondo(b){['#app','.nav','header.top'].forEach(s=>{const e=document.querySelector(s);if(e){if(b)e.setAttribute('inert','');else e.removeAttribute('inert')}})}
 function abrir(){
@@ -1199,6 +1199,7 @@ function editar(id){
      :'<p class="muted small" style="margin:8px 0 0">Añadir ticket a este apunte (solo guarda la foto, no cambia nada más)</p>'
       +'<label class="file" style="margin-top:6px">Hacer foto<input type="file" accept="image/*" capture="environment" onchange="adjuntarTicket(\''+id+'\',this.files[0]);this.value=\'\'"></label>'
       +'<label class="file" style="margin-top:8px">Elegir de la galería o de archivos<small class="muted" style="display:block;font-weight:500">capturas, fotos y PDF</small><input type="file" accept="image/*,application/pdf" onchange="adjuntarTicket(\''+id+'\',this.files[0]);this.value=\'\'"></label>')
+   +(m.tipo==='gasto'?'<p class="muted small" style="margin:12px 0 0">¿Compra con varias categorías? Lee el ticket y reparte este importe.</p><label class="file" style="margin-top:6px">Repartir por categorías con el ticket<small class="muted" style="display:block;font-weight:500">foto, captura o PDF</small><input type="file" accept="image/*,application/pdf" onchange="repartirMov(\''+id+'\',this.files[0]);this.value=\'\'"></label>':'')
    +'<div class="row2"><button class="btn ghost danger" onclick="borrar(\''+id+'\')">Papelera</button><button class="btn" onclick="guardarEdicion(\''+id+'\')">Guardar</button></div>'
    +'<button class="btn ghost" onclick="cerrar()">Cancelar</button>';
   abrir();
@@ -1232,6 +1233,64 @@ async function adjuntarTicket(id,f){
     if(!j||!j.fileId)throw new Error('falta actualizar el script de Google');
     updMov(id,{ticket:j.fileId});render(true);editar(id);toast('Ticket guardado 🧾');
   }catch(e){editar(id);toast('No se pudo guardar el ticket: '+(e.message||e))}
+}
+/* Repartir un apunte que ya existe entre varias categorías leyendo su ticket. El apunte original se queda como primera parte (así el extracto lo sigue reconociendo) y se añaden las demás; el total no cambia. */
+let rp=null;
+async function repartirMov(id,f){
+  if(!f)return;
+  const m=movs.find(x=>x.id===id);if(!m)return;
+  if(!sync.url||!sync.clave){toast('Para leer el ticket hay que tener conectada la hoja de Google (Ajustes)');return}
+  const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+  if(pdf&&f.size>6e6){toast('El PDF pesa demasiado (máximo 6 MB). Prueba con una captura.');return}
+  $('#sheet').innerHTML='<h2>Leyendo el ticket…</h2><p class="muted">Suele tardar unos segundos.</p>';abrir();
+  let j,b64,ocrB64=null;
+  try{
+    if(pdf)b64=await leerComoBase64(f);
+    else{const bm=await createImageBitmap(f,{imageOrientation:'from-image'});const pr=await prepararTicket(bm,2600);if(pr){b64=pr.foto;ocrB64=pr.ocr}else b64=await reducirImagen(f,2600)}
+    j=await llamar({accion:'ocr',imagen:ocrB64||b64,mime:pdf?'application/pdf':'image/jpeg'});
+    if(ocrB64&&!(parseGenerico(j.texto||'').items.length||(j.ticket&&j.ticket.items&&j.ticket.items.length))){b64=await reducirImagen(f,2600);j=await llamar({accion:'ocr',imagen:b64,mime:'image/jpeg'})}
+  }catch(e){editar(id);toast('No he podido leer el ticket: '+(e.message||e));return}
+  if(typeof j.texto!=='string'){editar(id);toast('Falta actualizar el script de Google para leer imágenes');return}
+  const t=ticketDeTexto(j.texto,j.ticket);
+  if(!t.items.length){editar(id);toast('No he encontrado artículos en el ticket. Prueba con una foto más clara.');return}
+  rp={id,items:t.items,comercio:t.comercio||'',img:{b64,mime:pdf?'application/pdf':'image/jpeg'}};
+  pintarReparto();
+}
+const rpSuma=()=>r2(rp.items.filter(i=>i.on).reduce((a,i)=>a+(Number(i.importe)||0),0));
+function pintarReparto(){
+  const m=movs.find(x=>x.id===rp.id);if(!m){cerrar();return}
+  const s=rpSuma(),ok=Math.abs(s-m.importe)<0.015,g={};
+  rp.items.filter(i=>i.on).forEach(i=>g[i.cat]=r2((g[i.cat]||0)+i.importe));
+  const filas=rp.items.map((i,k)=>'<div class="irow'+(i.on?'':' off')+'"><input type="checkbox"'+(i.on?' checked':'')+' onchange="rp.items['+k+'].on=this.checked;pintarReparto()"><div class="imain">'
+    +'<div class="row2" style="grid-template-columns:1fr 92px;margin:0"><input value="'+esc(i.desc)+'" aria-label="Artículo" onchange="rp.items['+k+'].desc=this.value"><input value="'+String(i.importe).replace('.',',')+'" inputmode="decimal" aria-label="Importe" style="text-align:right" onchange="rp.items['+k+'].importe=r2(parseNum(this.value));pintarReparto()"></div>'
+    +'<select onchange="rp.items['+k+'].cat=this.value;pintarReparto()">'+catOptions(i.cat)+'</select></div></div>').join('');
+  const res=Object.entries(g).map(([c,v])=>'<div style="display:flex;justify-content:space-between;font-size:14px;padding:3px 0"><span>'+esc(catById(c).nombre)+'</span><b>'+eur(v)+'</b></div>').join('');
+  $('#sheet').innerHTML='<h2>Repartir '+eur(m.importe)+'</h2><p class="small muted" style="margin-top:-6px">'+esc(rp.comercio||m.nota||'')+' · '+fechaCorta(m.fecha)+'</p>'
+   +'<div id="tkfilas">'+filas+'</div>'
+   +'<p class="small" style="margin:10px 0 4px">Artículos marcados: <b>'+eur(s)+'</b> · Apunte: <b>'+eur(m.importe)+'</b></p>'
+   +(ok?'<p class="small" style="color:var(--pos);margin:0 0 8px">✓ Suman lo mismo que el apunte</p>':'<p class="small" style="color:var(--warn);margin:0 0 8px">No suman '+eur(m.importe)+' (faltan o sobran '+eur(Math.abs(r2(m.importe-s)))+'). Desmarca lo que no sea de esta compra o corrige importes: si no, no se puede guardar.</p>')
+   +(res?'<div style="margin:6px 0 10px;border-top:1px solid var(--line,#2a2a2a);padding-top:6px"><p class="small muted" style="margin:0 0 2px">Quedará así</p>'+res+'</div>':'')
+   +'<button class="btn" onclick="guardarReparto()"'+(ok?'':' style="opacity:.5"')+'>Guardar reparto</button><button class="btn ghost" onclick="editar(\''+m.id+'\')">Cancelar</button>';
+  abrir();
+}
+function guardarReparto(){
+  const m=movs.find(x=>x.id===rp.id);if(!m)return;
+  const on=rp.items.filter(i=>i.on&&i.importe>0),s=rpSuma();
+  if(!on.length){toast('No hay artículos marcados');return}
+  if(Math.abs(s-m.importe)>=0.015){toast('Los artículos tienen que sumar '+eur(m.importe));return}
+  const g={},orden=[];on.forEach(i=>{if(!(i.cat in g)){g[i.cat]=0;orden.push(i.cat)}g[i.cat]=r2(g[i.cat]+i.importe)});
+  const pre=rp.comercio?rp.comercio+' · ':'',key='tk|'+m.fecha+'|'+m.importe.toFixed(2);
+  const ids=[m.id];
+  orden.forEach((c,k)=>{
+    const nota=pre+catById(c).nombre;
+    if(k===0)updMov(m.id,{categoria:c,sub:'',importe:g[c],nota});
+    else{const n=nuevoMov({fecha:m.fecha,tipo:'gasto',importe:g[c],categoria:c,nota,quien:m.quien,origen:'ticket',importKey:key+'#'+(k+1)});if(m.cuenta)n.cuenta=m.cuenta;if(m.ticket)n.ticket=m.ticket;movs.push(n);ids.push(n.id)}
+  });
+  saveMovs();programarSync();
+  if(!m.ticket){lec={img:rp.img};guardarFotoMov(ids,m.fecha+' '+(rp.comercio||'Ticket')+' '+m.importe.toFixed(2))}
+  guardarProductos(on,key,m.id,m.fecha,rp.comercio);
+  const n=orden.length;rp=null;cerrar();render(true);
+  toast(n>1?'Repartido en '+n+' categorías ('+eur(m.importe)+')':'Categoría cambiada ('+eur(m.importe)+')');
 }
 async function verTicket(id){
   if(!sync.url||!sync.clave){toast('Hace falta tener conectada la hoja de Google (Ajustes)');return}
