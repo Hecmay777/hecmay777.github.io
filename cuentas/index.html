@@ -564,7 +564,7 @@ function toast(msg,deshacer){
   if(deshacer)$('#tUndo').onclick=()=>{deshacer();t.classList.add('hidden')};
   clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),deshacer?6000:3200);
 }
-const APP_V='2026-11-27-v17';
+const APP_V='2026-12-02-v18';
 let focoPrevio=null;
 function bloquearFondo(b){['#app','.nav','header.top'].forEach(s=>{const e=document.querySelector(s);if(e){if(b)e.setAttribute('inert','');else e.removeAttribute('inert')}})}
 function abrir(){
@@ -1195,7 +1195,10 @@ function editar(id){
    +'<label>Nota<input id="eNota" value="'+esc(m.nota)+'"></label>'
    +'<p class="muted small">Origen: '+esc(m.origen||'manual')+'</p>'
    +'<div id="artMov"></div>'
-   +(tieneTicket(m)?'<button class="btn ghost" onclick="verTicket(\''+id+'\')">🧾 Ver ticket</button>':'')
+   +(tieneTicket(m)?'<button class="btn ghost" onclick="verTicket(\''+id+'\')">🧾 Ver ticket</button>'
+     :'<p class="muted small" style="margin:8px 0 0">Añadir ticket a este apunte (solo guarda la foto, no cambia nada más)</p>'
+      +'<label class="file" style="margin-top:6px">Hacer foto<input type="file" accept="image/*" capture="environment" onchange="adjuntarTicket(\''+id+'\',this.files[0]);this.value=\'\'"></label>'
+      +'<label class="file" style="margin-top:8px">Elegir de la galería o de archivos<small class="muted" style="display:block;font-weight:500">capturas, fotos y PDF</small><input type="file" accept="image/*,application/pdf" onchange="adjuntarTicket(\''+id+'\',this.files[0]);this.value=\'\'"></label>')
    +'<div class="row2"><button class="btn ghost danger" onclick="borrar(\''+id+'\')">Papelera</button><button class="btn" onclick="guardarEdicion(\''+id+'\')">Guardar</button></div>'
    +'<button class="btn ghost" onclick="cerrar()">Cancelar</button>';
   abrir();
@@ -1214,6 +1217,21 @@ async function articulosDeMov(m){
       +j.items.map(i=>'<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line,#2a2a2a);font-size:14px"><span>'+esc(i.producto)+(i.grupo?' <span class="muted small">· '+esc(i.grupo)+'</span>':'')+'</span><b style="white-space:nowrap">'+eur(i.importe)+'</b></div>').join('')
       +'<div style="display:flex;justify-content:space-between;padding:6px 0;font-size:14px"><span class="muted">Total artículos</span><b>'+eur(tot)+'</b></div></div>';
   }catch(e){}
+}
+/* Añadir el ticket (foto o PDF) a un apunte que ya existe: solo se guarda el archivo en Drive y el apunte lo recuerda */
+async function adjuntarTicket(id,f){
+  if(!f)return;
+  const m=movs.find(x=>x.id===id);if(!m)return;
+  if(!sync.url||!sync.clave){toast('Hace falta tener conectada la hoja de Google (Ajustes)');return}
+  const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+  if(pdf&&f.size>6e6){toast('El PDF pesa demasiado (máximo 6 MB). Prueba con una captura.');return}
+  $('#sheet').innerHTML='<h2>Guardando ticket…</h2><p class="muted">Suele tardar unos segundos.</p>';abrir();
+  try{
+    const b64=pdf?await leerComoBase64(f):await reducirImagen(f,2000);
+    const j=await llamar({accion:'guardarticket',imagen:b64,mime:pdf?'application/pdf':'image/jpeg',nombre:m.fecha+' '+(m.nota||'Ticket').slice(0,40)+' '+Number(m.importe).toFixed(2)});
+    if(!j||!j.fileId)throw new Error('falta actualizar el script de Google');
+    updMov(id,{ticket:j.fileId});render(true);editar(id);toast('Ticket guardado 🧾');
+  }catch(e){editar(id);toast('No se pudo guardar el ticket: '+(e.message||e))}
 }
 async function verTicket(id){
   if(!sync.url||!sync.clave){toast('Hace falta tener conectada la hoja de Google (Ajustes)');return}
