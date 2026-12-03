@@ -497,7 +497,7 @@ let navHist=false;
 let ajSec='';
 const estadoNav=()=>({vista,vm:{y:vm.y,m:vm.m},modo:modoRes,fc:filtroCat,ma:movAno,vol:volver,aj:vista==='ajustes'?ajSec:''});
 function guardarHist(){if(modalPend){modalPend=false;modalH=false;try{history.replaceState(estadoNav(),'')}catch(e){}return}if(navHist)return;try{const st=estadoNav();if(JSON.stringify(st)===JSON.stringify(history.state))return;history.pushState(st,'')}catch(e){}}
-function ir(v){modoOrden=false;if(vista==='apuntar'&&$('#fImp'))leerForm();if(v!=='movs'){volver=null;movAno=false}ajSec='';vista=v;render();window.scrollTo(0,0);guardarHist()}
+function ir(v){modoOrden=false;if(vista==='apuntar'&&$('#fImp'))leerForm();if(v!=='movs'){volver=null;movAno=false;filtroCat='';filtroTxt=''}ajSec='';vista=v;render();window.scrollTo(0,0);guardarHist()}
 let modalH=false,modalPend=false,ignorePop=false;
 window.addEventListener('popstate',e=>{
   if(ignorePop){ignorePop=false;return}
@@ -564,7 +564,7 @@ function toast(msg,deshacer){
   if(deshacer)$('#tUndo').onclick=()=>{deshacer();t.classList.add('hidden')};
   clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),deshacer?6000:3200);
 }
-const APP_V='2026-12-02-v19';
+const APP_V='2026-12-03-v20';
 let focoPrevio=null;
 function bloquearFondo(b){['#app','.nav','header.top'].forEach(s=>{const e=document.querySelector(s);if(e){if(b)e.setAttribute('inert','');else e.removeAttribute('inert')}})}
 function abrir(){
