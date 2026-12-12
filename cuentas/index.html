@@ -415,7 +415,12 @@ function mezclarCfg(dst,src){
   if(Array.isArray(src.reglas)){if(!Array.isArray(dst.reglas))dst.reglas=[];src.reglas.forEach(r=>{if(r&&r.texto&&!dst.reglas.some(x=>norm(x.texto)===norm(r.texto))&&(dst.cats||[]).some(c=>c.id===r.cat)){dst.reglas.push(r);ch=true}})}
   return ch;
 }
-function saveCfg(){cfg.modificado=Date.now();sync.cfgPend=1;store.set('cc_cfg',cfg);store.set('cc_sync',sync);programarSync();try{if(vista==='ajustes'&&!bienv)toast('✓ Guardado')}catch(e){}}
+/* Una configuración solo se acepta si tiene lo imprescindible: así una escritura mala no estropea la app en los móviles */
+function cfgValida(c){try{return !!c&&typeof c==='object'&&Array.isArray(c.cats)&&c.cats.length>0&&c.cats.every(k=>k&&typeof k.id==='string'&&k.id)&&(c.cuentas===undefined||Array.isArray(c.cuentas))&&(c.reglas===undefined||Array.isArray(c.reglas))&&(c.fijos===undefined||Array.isArray(c.fijos))&&JSON.stringify(c).length<400000}catch(e){return false}}
+function saveCfg(){
+  if(!cfgValida(cfg)){const g=store.get('cc_cfg',null),p=store.get('cc_cfg_prev',null),ok=cfgValida(g)?g:(cfgValida(p)?p:null);if(ok){cfg=ok;toast('La configuración no era válida: he vuelto a la última buena');try{render(true)}catch(e){}}else toast('La configuración no es válida: no la guardo');return}
+  try{const a=store.get('cc_cfg',null);if(cfgValida(a)&&JSON.stringify(a)!==JSON.stringify(cfg))store.set('cc_cfg_prev',a)}catch(e){}
+  cfg.modificado=Date.now();sync.cfgPend=1;store.set('cc_cfg',cfg);store.set('cc_sync',sync);programarSync();try{if(vista==='ajustes'&&!bienv)toast('✓ Guardado')}catch(e){}}
 const catById=id=>cfg.cats.find(c=>c.id===id)||{id,nombre:id||'Sin categoría',icono:'❔',grupo:'variable'};
 const visibles=g=>cfg.cats.filter(c=>c.grupo===g&&!c.oculta);
 
@@ -564,7 +569,7 @@ function toast(msg,deshacer){
   if(deshacer)$('#tUndo').onclick=()=>{deshacer();t.classList.add('hidden')};
   clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),deshacer?6000:3200);
 }
-const APP_V='2026-12-03-v20';
+const APP_V='2026-12-12-v21';
 let focoPrevio=null;
 function bloquearFondo(b){['#app','.nav','header.top'].forEach(s=>{const e=document.querySelector(s);if(e){if(b)e.setAttribute('inert','');else e.removeAttribute('inert')}})}
 function abrir(){
@@ -1069,11 +1074,10 @@ function vApuntar(){
     +(extra&&!modoOrden&&!corta(g,extra)?'<button class="cat" onclick="editarCat(null,\''+g+'\')">'+'<span class="icoc mas" aria-hidden="true">+</span><small>Añadir</small></button><button class="cat" onclick="modoQuitar=!modoQuitar;render()"><span class="icoc mas" aria-hidden="true">'+(modoQuitar?'✓':'−')+'</span><small>'+(modoQuitar?'Listo':'Quitar')+'</small></button><button class="cat" onclick="modoQuitar=false;modoOrden=true;render()"><span class="icoc mas" aria-hidden="true">⇅</span><small>Ordenar</small></button>':'')+'</div>'+(extra&&!modoOrden&&!modoQuitar&&lista(g).length>8?'<button class="btn ghost sm" style="display:block;margin:14px auto 0" onclick="verTodas='+(corta(g,extra)?'true':'false')+';store.set(\'cc_vertodas\',verTodas);render()">'+(corta(g,extra)?'Ver todas las categorías ('+lista(g).length+')':'Ver menos')+'</button>':'')+(extra&&modoOrden?'<p class="muted small" style="text-align:center;margin:10px 0 0">Arrastra los iconos para ponerlos donde quieras y toca «Listo».</p>':'');
   const sel=form.cat?catById(form.cat):null;
   const subs=sel&&sel.subs&&sel.subs.length?'<h3>Detalle</h3><div class="chips">'+sel.subs.map((s,i)=>'<button class="chip'+(form.sub===s?' on':'')+'" onclick="selSub('+i+')">'+esc(s)+'</button>').join('')+'</div>':'';
-  const atajos='';const _atajosViejos=form.tipo==='gasto'&&cfg.atajos.length?'<div class="chips">'+cfg.atajos.map((a,i)=>'<button class="chip" onclick="usarAtajo('+i+')">'+icoCat(catById(a.cat),'xs')+esc(a.nombre)+(a.importe?' '+eur(a.importe):'')+'</button>').join('')+'</div>':'';
+  const atajos=repetirChips();const _atajosViejos=form.tipo==='gasto'&&cfg.atajos.length?'<div class="chips">'+cfg.atajos.map((a,i)=>'<button class="chip" onclick="usarAtajo('+i+')">'+icoCat(catById(a.cat),'xs')+esc(a.nombre)+(a.importe?' '+eur(a.importe):'')+'</button>').join('')+'</div>':'';
   const cats=form.tipo==='gasto'
     ?grid('variable',true)+'<details'+(sel&&sel.grupo==='fijo'?' open':'')+'><summary>Recibos y gastos fijos</summary>'+grid('fijo')+'</details><details'+(sel&&sel.grupo==='neutro'?' open':'')+'><summary>Traspasos e inversión (no cuentan como gasto)</summary>'+grid('neutro')+'</details>'
     :grid('ingreso',true)+'<details'+(sel&&sel.grupo==='neutro'?' open':'')+'><summary>Traspasos (no cuentan como ingreso)</summary>'+grid('neutro')+'</details>';
-  const ultimos=movs.filter(m=>!m.borrado).sort((a,b)=>b.creado-a.creado).slice(0,6);
   return tarjetaSaldo(true)+'<section class="card"><div class="seg"><button class="'+(form.tipo==='gasto'?'on':'')+'" onclick="setTipo(\'gasto\')">Gasto</button><button class="'+(form.tipo==='ingreso'?'on':'')+'" onclick="setTipo(\'ingreso\')">Ingreso</button></div>'
    +'<div class="amount"><input id="fImp" inputmode="decimal" placeholder="0,00" autocomplete="off" value="'+esc(form.imp)+'" oninput="actGuardar()" onkeydown="if(event.key===\'Enter\')guardar()"><span>€</span></div>'
    +atajos+botonTicket()+cats+subs
@@ -1176,6 +1180,14 @@ function guardar(){
   try{const c=catById(m.categoria),p=c.presupuesto||0,mc=mesContHoy();if(p>0&&m.tipo==='gasto'&&mesCont(m)===mc.y+'-'+pad(mc.m+1)){const g=calc(deMes(mc.y,mc.m)).cat[c.id]||0,pc=Math.round(g/p*100);if(g>p)aviso=' · Presupuesto superado: '+eur0(g)+' de '+eur0(p);else if(pc>=80)aviso=' · Llevas el '+pc+' % del presupuesto ('+eur0(g)+' de '+eur0(p)+')'}}catch(e){}
   toast('Guardado: '+catById(m.categoria).nombre+' '+eur(m.importe)+aviso,()=>{updMov(m.id,{borrado:true});render(true)});
 }
+/* Repetir un apunte hecho a mano: lo último de siempre, con un toque (solo con el formulario vacío) */
+function repetirChips(){
+  if(form.tipo!=='gasto'||form.imp||form.cat)return '';
+  const vistos=new Set(),r=[];
+  movs.filter(m=>!m.borrado&&m.tipo==='gasto'&&m.origen==='manual'&&m.categoria&&m.categoria!=='sin_clasificar'&&cfg.cats.some(c=>c.id===m.categoria)).sort((a,b)=>(b.creado||0)-(a.creado||0)).forEach(m=>{const k=m.categoria+'|'+m.sub+'|'+m.importe;if(r.length<4&&!vistos.has(k)){vistos.add(k);r.push(m)}});
+  return r.length?'<p class="small muted" style="margin:10px 0 4px">Repetir</p><div class="chips">'+r.map(m=>'<button class="chip" onclick="repetirMov(\''+m.id+'\')">'+icoCat(catById(m.categoria),'xs')+esc(catById(m.categoria).nombre)+' '+eur(m.importe)+'</button>').join('')+'</div>':'';
+}
+function repetirMov(id){const m=movs.find(x=>x.id===id);if(!m)return;form.tipo='gasto';form.cat=m.categoria;form.sub=m.sub||'';form.imp=String(m.importe).replace('.',',');render(true);const f=$('#fImp');if(f)f.focus()}
 function usarAtajo(i){
   const a=cfg.atajos[i];
   if(a.importe){
@@ -2343,7 +2355,7 @@ function vAjustes(){
   S.reglas='<section class="card"><h2>Palabras que reconoce al importar</h2><p class="muted small" style="margin-top:-4px">Cuando un movimiento del banco contiene una de estas palabras, va solo a su categoría.</p>'
    +cfg.reglas.map((r,i)=>'<div class="frow"><span>'+esc(r.texto)+'</span><span class="small">→</span><span class="small">'+icoCat(catById(r.cat),'xs')+esc(catById(r.cat).nombre)+'</span><button class="x" aria-label="Quitar esta palabra" onclick="quitarRegla('+i+')">✕</button></div>').join('')
    +'<h3>Añadir palabra</h3><div class="row2"><input id="rTxt" placeholder="Ej: EROSKI"><select id="rCat">'+catOptions('super')+'</select></div><button class="btn ghost" onclick="nuevaRegla()">Añadir</button><h3>Ordenar lo ya apuntado</h3><p class="muted small">Mueve a su categoría los movimientos que están en Extras o Sin clasificar y que las reglas reconocen. Antes te enseña la lista.</p><button class="btn ghost" onclick="previaReglas()">Reaplicar reglas</button></section>';
-  S.copias='<section class="card"><h2>Copias y Excel</h2><button class="btn ghost" onclick="exportarExcel('+vm.y+')">Descargar Excel de '+vm.y+'</button><button class="btn ghost" onclick="descargarCopia()">Descargar copia completa</button><label class="file" style="padding:14px">Restaurar una copia<input type="file" accept=".json" onchange="restaurarCopia(this.files[0]);this.value=\'\'"></label></section>'
+  S.copias='<section class="card"><h2>Copias y Excel</h2><button class="btn ghost" onclick="exportarExcel('+vm.y+')">Descargar Excel de '+vm.y+'</button><button class="btn ghost" onclick="descargarCopia()">Descargar copia completa</button>'+(cfgValida(store.get('cc_cfg_prev',null))?'<button class="btn ghost" onclick="restaurarCfgAnterior()">Volver a la configuración anterior</button>':'')+'<label class="file" style="padding:14px">Restaurar una copia<input type="file" accept=".json" onchange="restaurarCopia(this.files[0]);this.value=\'\'"></label></section>'
 
   +'<section class="card"><h2>Tus datos</h2><p class="small muted" style="margin-top:-4px">La app guarda los apuntes (importes, comercios y conceptos del banco), los saldos de vuestras cuentas, los nombres de la casa y, si lo activáis, las fotos de los tickets. Están en este móvil y, si habéis conectado la hoja de Google, también en vuestra hoja y en vuestro Drive. Nadie más los ve. Las copias que descargáis (Excel o copia completa) llevan datos del banco: guardadlas en un sitio seguro.</p><button class="btn ghost danger" onclick="borrarDatosMovil()">Borrar los datos de este móvil</button><p class="small muted">No borra nada de la hoja de Google: si sigue conectada, volverá a bajarlo todo. Lo que mandáis a la papelera queda en la hoja marcado como borrado.</p><p class="small muted">Versión de la app: '+APP_V+'</p></section>'
   +'<section class="card"><h2>Papelera ('+enPapelera.length+')</h2><div>'+(enPapelera.length?enPapelera.sort((a,b)=>b.modificado-a.modificado).slice(0,100).map(m=>'<div class="flex" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span class="small">'+icoCat(catById(m.categoria),'xs')+esc(catById(m.categoria).nombre)+' · '+eur(m.importe)+' · '+fechaCorta(m.fecha)+'</span><button class="btn sm ghost" onclick="updMov(\''+m.id+'\',{borrado:false});render()">Recuperar</button></div>').join(''):'<p class="muted small">Vacía.</p>')+'</div></section>'
@@ -2417,6 +2429,11 @@ function borrarDatosMovil(){
   try{if(window.caches)caches.keys().then(ks=>ks.filter(k=>/cc/.test(k)).forEach(k=>caches.delete(k)))}catch(e){}
   setTimeout(()=>location.reload(),300);
 }
+function restaurarCfgAnterior(){
+  const p=store.get('cc_cfg_prev',null);if(!cfgValida(p)){toast('No hay una configuración anterior guardada');return}
+  if(!confirm('¿Volver a la configuración anterior (categorías, reglas, recibos fijos, cuentas y saldos)? Los movimientos no se tocan.'))return;
+  const a=cfg;cfg=asegurarCats(JSON.parse(JSON.stringify(p)));saveCfg();store.set('cc_cfg_prev',a);render();toast('Configuración anterior recuperada')
+}
 function descargarCopia(){descargar('copia_cuentas_'+hoy()+'.json',JSON.stringify({version:1,fecha:new Date().toISOString(),movs,cfg},null,1),'application/json');toast('Copia descargada. Lleva datos del banco: guardadla en un sitio seguro')}
 async function restaurarCopia(f){
   if(!f)return;
@@ -2424,7 +2441,7 @@ async function restaurarCopia(f){
     const d=JSON.parse(await f.text());if(!Array.isArray(d.movs))throw 0;
     let n=0;
     d.movs.filter(r=>r&&typeof r.id==='string'&&idSeg(r.id)&&/^\d{4}-\d{2}-\d{2}/.test(String(r.fecha))&&isFinite(Number(r.importe))&&(r.tipo==='gasto'||r.tipo==='ingreso')).forEach(r=>{r.importe=Number(r.importe);const i=movs.findIndex(m=>m.id===r.id);if(i<0){movs.push({...r,pend:true});n++}else if((r.modificado||0)>(movs[i].modificado||0)){movs[i]={...r,pend:true};n++}});
-    if(d.cfg&&Array.isArray(d.cfg.cats)){if((d.cfg.modificado||0)>(cfg.modificado||0)){cfg=asegurarCats(d.cfg);store.set('cc_cfg',cfg)}else if(mezclarCfg(cfg,d.cfg)){saveCfg()}}
+    if(d.cfg&&cfgValida(d.cfg)){if((d.cfg.modificado||0)>(cfg.modificado||0)){cfg=asegurarCats(d.cfg);store.set('cc_cfg',cfg)}else if(mezclarCfg(cfg,d.cfg)){saveCfg()}}
     saveMovs();programarSync();render();toast('Copia restaurada: '+n+' movimientos recuperados');
   }catch(e){toast('Ese archivo no es una copia válida')}
 }
@@ -2475,7 +2492,7 @@ async function sincronizar(manual){
     {const vistos=new Map(),t=Date.now();movs.forEach(m=>{if(m.borrado||!m.importKey||/^(tk|gmail)\|/.test(String(m.importKey)))return;const o=vistos.get(m.importKey);if(!o){vistos.set(m.importKey,m);return}const [gana,pierde]=((o.creado||0)<(m.creado||0)||((o.creado||0)===(m.creado||0)&&String(o.id)<String(m.id)))?[o,m]:[m,o];vistos.set(m.importKey,gana);Object.assign(pierde,{borrado:true,modificado:t,pend:true})})}
     if(primera&&!j.cfg)programarSync(); // hoja nueva: en la siguiente vuelta se guarda esta configuración
     let mezcla=false;
-    if(j.cfg&&(primera||(Number(j.cfg.modificado)||0)>(Number(cfg.modificado)||0))){const loc=cfg;cfg=asegurarCats(j.cfg);if(!primera&&sync.cfgPend&&mezclarCfg(cfg,loc)){cfg.modificado=Math.max(Date.now(),(Number(cfg.modificado)||0)+1);mezcla=true}if(primera){const dc=defaultCfg(),bc=new Set(dc.cats.map(c=>c.id)),br=new Set(dc.reglas.map(r=>norm(r.texto)));let ch=0;loc.cats.forEach(c=>{if(!bc.has(c.id)&&!cfg.cats.some(x=>x.id===c.id)){cfg.cats.push(c);ch=1}});loc.reglas.forEach(r=>{if(!br.has(norm(r.texto))&&!cfg.reglas.some(x=>norm(x.texto)===norm(r.texto))&&cfg.cats.some(c=>c.id===r.cat)){cfg.reglas.push(r);ch=1}});if(ch)cfg.modificado=Date.now()}store.set('cc_cfg',cfg);if(!cfg.personas.includes(yo)&&!store.get('cc_yo',null))yo=cfg.personas[0]}
+    if(j.cfg&&cfgValida(j.cfg)&&(primera||(Number(j.cfg.modificado)||0)>(Number(cfg.modificado)||0))){const loc=cfg;cfg=asegurarCats(j.cfg);if(!primera&&sync.cfgPend&&mezclarCfg(cfg,loc)){cfg.modificado=Math.max(Date.now(),(Number(cfg.modificado)||0)+1);mezcla=true}if(primera){const dc=defaultCfg(),bc=new Set(dc.cats.map(c=>c.id)),br=new Set(dc.reglas.map(r=>norm(r.texto)));let ch=0;loc.cats.forEach(c=>{if(!bc.has(c.id)&&!cfg.cats.some(x=>x.id===c.id)){cfg.cats.push(c);ch=1}});loc.reglas.forEach(r=>{if(!br.has(norm(r.texto))&&!cfg.reglas.some(x=>norm(x.texto)===norm(r.texto))&&cfg.cats.some(c=>c.id===r.cat)){cfg.reglas.push(r);ch=1}});if(ch)cfg.modificado=Date.now()}store.set('cc_cfg',cfg);if(!cfg.personas.includes(yo)&&!store.get('cc_yo',null))yo=cfg.personas[0]}
     if(primera&&!store.get('cc_yo',null)&&cfg.personas.length>1)setTimeout(preguntarYo,400);sync.desde=j.ahora;sync.v2=1;if(!mezcla&&!primera&&cfg.modificado===cfgEnv)sync.cfgPend=0;if(mezcla)setTimeout(programarSync,100);sync.ultimaOk=Date.now();sync.error='';mercaCache={};
     store.set('cc_sync',sync);saveMovs();
     if(!syncSesion){syncSesion=true;try{generarFijos()}catch(e){}}
