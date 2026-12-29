@@ -127,6 +127,12 @@
     .grande { font-size: 38px; }
   }
   @media (prefers-reduced-motion: reduce) { .barra div { transition: none; } }
+
+/* Acabado: respuesta al tocar y menos movimiento para quien lo pide */
+button,.boton-pdf{-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform 160ms cubic-bezier(.23,1,.32,1),background-color 150ms ease,border-color 150ms ease,filter 150ms ease}
+:is(button,.boton-pdf):active:not(:disabled){transform:scale(.97)}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity!important}:is(button,.boton-pdf):active:not(:disabled){transform:none;opacity:.75}}
 </style>
 </head>
 <body>

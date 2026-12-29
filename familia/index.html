@@ -131,6 +131,14 @@ code{background:var(--bg);padding:1px 5px;border-radius:5px;font-size:14.5px}
 .cn-big2{font-size:26px;font-weight:800;letter-spacing:-.02em;margin-top:10px;font-variant-numeric:tabular-nums}.cn-scale{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:5px}
 .cn-hero{background:linear-gradient(150deg,#14b8a6,#0f766e);color:#fff;border-radius:18px;padding:16px 18px;margin-bottom:14px}.cn-hero.mal{background:linear-gradient(150deg,#ef4444,#b91c1c)}.cn-hero small{opacity:.88;font-size:13.5px}.cn-big{font-size:34px;font-weight:800;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}.cn-hero p{margin:8px 0 0;font-size:14.5px}
 .cn-aviso{font-size:12px;color:var(--muted);text-align:center;padding:4px 10px 12px}
+
+/* Acabado: respuesta al tocar y menos movimiento para quien lo pide */
+.btn,.nav button,.sync{-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform 160ms cubic-bezier(.23,1,.32,1),background-color 150ms ease,border-color 150ms ease,filter 150ms ease}
+:is(.btn,.nav button,.sync):active:not(:disabled){transform:scale(.97)}
+#ojoBtn:empty{display:none}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity!important}:is(.btn,.nav button,.sync):active:not(:disabled){transform:none;opacity:.75}}
+#tUndo{color:#fff!important;text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -405,7 +413,22 @@ function finBienvenida(a){
   else{vista='apuntar';render();toast('¡Listo! Ya puedes apuntar tu primer gasto')}
 }
 let volver=null; // pantalla de la que venimos al abrir una categoría (para poder volver)
-function ir(v){modoOrden=false;if(vista==='apuntar'&&$('#fImp'))leerForm();if(v!=='movs'){volver=null;movAno=false}vista=v;render();window.scrollTo(0,0)}
+function ir(v){modoOrden=false;if(vista==='apuntar'&&$('#fImp'))leerForm();if(v!=='movs'){volver=null;movAno=false}vista=v;render();window.scrollTo(0,0);guardarHist()}
+/* Historial: «atrás» vuelve a la pantalla anterior de la app y nunca la cierra (igual que en Cuentas) */
+let navHist=false,modalH=false,modalPend=false,ignorePop=false;
+const estadoNav=()=>({vista,vm:{y:vm.y,m:vm.m},modo:modoRes,fc:filtroCat,ma:movAno,vol:volver});
+function guardarHist(){if(modalPend){modalPend=false;modalH=false;try{history.replaceState(estadoNav(),'')}catch(e){}return}if(navHist)return;try{const st=estadoNav();if(JSON.stringify(st)===JSON.stringify(history.state))return;history.pushState(st,'')}catch(e){}}
+window.addEventListener('popstate',e=>{
+  if(ignorePop){ignorePop=false;return}
+  if(modalH){modalH=false;modalPend=false;if(!$('#modal').classList.contains('hidden')){$('#modal').classList.add('hidden');return}}
+  const st=e.state;
+  if(!st||st.root){if(bienv&&bPaso>0){bPaso--;render()}try{history.pushState(estadoNav(),'')}catch(x){}return}
+  if(bienv)return;
+  if(vista==='apuntar'&&$('#fImp'))leerForm();
+  navHist=true;
+  try{modoOrden=false;vista=st.vista;vm={y:st.vm.y,m:st.vm.m};modoRes=st.modo;filtroCat=st.fc||'';filtroTxt='';movAno=!!st.ma;volver=st.vol||null;render();window.scrollTo(0,0)}finally{navHist=false}
+});
+try{history.replaceState({root:1},'');history.pushState(estadoNav(),'')}catch(e){}
 function verSinClas(){if(vista!=='movs')volver={vista,y:vm.y,m:vm.m,modo:modoRes};const l=movs.filter(m=>!m.borrado&&m.categoria==='sin_clasificar').map(m=>mesCont(m)).sort();const u=(l[l.length-1]||'').split('-');if(u.length===2)vm={y:+u[0],m:+u[1]-1};verCat('sin_clasificar')}
 function verCatAno(id){if(vista!=='movs'&&!volver)volver={vista,y:vm.y,m:vm.m,modo:modoRes};movAno=true;filtroCat=id;filtroTxt='';ir('movs')}
 function verCat(id){movAno=false;if(vista!=='movs'&&!volver)volver={vista,y:vm.y,m:vm.m,modo:modoRes};filtroCat=id;filtroTxt='';ir('movs')}
@@ -450,8 +473,15 @@ function toast(msg,deshacer){
   if(deshacer)$('#tUndo').onclick=()=>{deshacer();t.classList.add('hidden')};
   clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),deshacer?6000:3200);
 }
-function abrir(){$('#modal').classList.remove('hidden')}
-function cerrar(){$('#modal').classList.add('hidden')}
+function abrir(){
+  $('#modal').classList.remove('hidden');
+  if(modalPend){modalPend=false;return}
+  if(!modalH){try{history.pushState(Object.assign(estadoNav(),{modal:1}),'');modalH=true}catch(e){}}
+}
+function cerrar(){
+  $('#modal').classList.add('hidden');
+  if(modalH&&!modalPend){modalPend=true;setTimeout(()=>{if(modalPend){modalPend=false;modalH=false;ignorePop=true;try{history.back()}catch(e){ignorePop=false}}},0)}
+}
 function monthNav(){
   const ano=(modoRes==='ano'&&vista==='resumen')||(vista==='movs'&&movAno);
   const etiqueta=ano?String(vm.y):MESES[vm.m]+' '+vm.y;

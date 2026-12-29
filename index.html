@@ -20,7 +20,7 @@
     --texto: #12263a;
     --texto-suave: #4f6378;
     --acento-texto: #1167a8;
-    --whatsapp: #1a8f47;
+    --whatsapp: #167a3c;
     --sobre-color: #ffffff;
     --aviso-fondo: #12263a;
     --aviso-texto: #ffffff;
@@ -89,7 +89,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .tarjeta { animation: none; }
-    * { transition: none !important; }
+    *, *::before, *::after { transition-property: color, background-color, border-color, opacity !important; }
+    button:active, .boton:active { transform: none !important; opacity: .8; }
   }
 
   .cabecera {
@@ -140,6 +141,7 @@
     margin: 20px 0 24px;
     list-style: none;
   }
+  h1, .puesto { letter-spacing: -.01em; }
   .datos li {
     display: inline-flex;
     align-items: center;
@@ -174,7 +176,8 @@
     cursor: pointer;
     border: none;
     border-radius: 10px;
-    transition: transform .15s, box-shadow .15s, background .2s;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .16s cubic-bezier(.23,1,.32,1), box-shadow .15s ease, background-color .2s ease;
   }
   button:active, .boton:active { transform: scale(.97); }
   button:focus-visible, .boton:focus-visible { outline: 3px solid var(--turquesa); outline-offset: 2px; }
@@ -221,7 +224,7 @@
     color: var(--sobre-color);
   }
   .boton svg { width: 18px; height: 18px; }
-  .boton:hover { box-shadow: 0 6px 16px rgba(0,0,0,.18); transform: translateY(-1px); }
+  @media (hover: hover) and (pointer: fine) { .boton:hover:not(:active) { box-shadow: 0 6px 16px rgba(0,0,0,.18); transform: translateY(-1px); } }
   .llamar { background: var(--mar-oscuro); }
   .guardar { display: flex; width: 100%; margin-top: 10px; background: var(--chip); color: var(--acento-texto); border: 1px solid var(--borde); }
   .whatsapp { background: var(--whatsapp); }

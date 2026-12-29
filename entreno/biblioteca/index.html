@@ -47,6 +47,16 @@ select{background:var(--card2);border:1px solid var(--line);border-radius:10px;p
 .prog{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
 .prog .btn{flex:1;min-width:200px;text-align:left}
 .prog small{display:block;font-size:11px;opacity:.75;font-weight:600;text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px}
+
+/* Acabado: respuesta al tocar y menos movimiento para quien lo pide */
+button,.btn,.it{-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform 160ms cubic-bezier(.23,1,.32,1),background-color 150ms ease,border-color 150ms ease,filter 150ms ease}
+:is(button,.btn,.it):active:not(:disabled){transform:scale(.97)}
+@media (hover:none){:is(.it,.pcard,.stile):hover{transform:none;border-color:var(--line)}.stile.next:hover{border-color:var(--c)}.stile.done:hover{border-color:#245a41}}
+:is(.it,.pcard,.stile):active{border-color:var(--c)}
+h1,h2{text-wrap:balance}:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+@media (max-width:600px){.top h1{font-size:30px}.filters{display:grid;grid-template-columns:1fr 1fr}.filters select{width:100%;min-height:44px}.filters select:first-child{grid-column:1/-1}.btn.s{min-height:40px}}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity!important}:is(button,.btn,.it):active:not(:disabled){transform:none;opacity:.75}}
 </style>
 </head>
 <body><div class="wrap" id="app"></div>
@@ -73,9 +83,9 @@ function listView(keepFocus){
  const r=filt(),a=$('#app');
  a.innerHTML=`<div class="top"><h1>📚 Biblioteca de ejercicios</h1><button class="btn ghost s" onclick="F.fav=!F.fav;F.n=60;listView()">${F.fav?'★ Solo favoritos':'☆ Favoritos ('+Object.keys(FAV).length+')'}</button></div>
  <input class="search" id="q" placeholder="Buscar ejercicio, músculo o articulación…" value="${esc(F.q)}" autocomplete="off">
- <div class="filters"><select id="fm"><option value="">Todos los músculos</option>${MUS.map(m=>`<option ${F.m===m?'selected':''}>${esc(m)}</option>`).join('')}</select>
- <select id="fj"><option value="">Todas las articulaciones</option>${JNT.map(m=>`<option ${F.j===m?'selected':''}>${esc(m)}</option>`).join('')}</select>
- <select id="fp"><option value="">Cualquier progresión</option><option value="e" ${F.prog==='e'?'selected':''}>Con versión más fácil</option><option value="h" ${F.prog==='h'?'selected':''}>Con versión más difícil</option></select>
+ <div class="filters"><select id="fm" aria-label="Músculo"><option value="">Todos los músculos</option>${MUS.map(m=>`<option ${F.m===m?'selected':''}>${esc(m)}</option>`).join('')}</select>
+ <select id="fj" aria-label="Articulación"><option value="">Todas las articulaciones</option>${JNT.map(m=>`<option ${F.j===m?'selected':''}>${esc(m)}</option>`).join('')}</select>
+ <select id="fp" aria-label="Progresión"><option value="">Cualquier progresión</option><option value="e" ${F.prog==='e'?'selected':''}>Con versión más fácil</option><option value="h" ${F.prog==='h'?'selected':''}>Con versión más difícil</option></select>
  ${(F.q||F.m||F.j||F.fav||F.prog)?'<button class="btn ghost s" onclick="F={q:\'\',m:\'\',j:\'\',fav:false,prog:\'\',n:60};listView()">Limpiar</button>':''}</div>
  <div class="sub">${r.length} de ${LIB.length} ejercicios</div>
  <div class="list">${r.slice(0,F.n).map(e=>`<button class="it" onclick="openEx(${e.i},true)">${FAV[e.i]?'<span class="st">★</span>':''}<b>${esc(cap1(e.n))}</b><div class="tags">${e.m.slice(0,3).map(m=>`<span class="chip">${esc(m)}</span>`).join('')}</div></button>`).join('')}</div>

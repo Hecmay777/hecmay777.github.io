@@ -100,7 +100,19 @@ textarea,input,select{background:var(--card2);border:1px solid var(--line);color
 textarea{width:100%;height:110px;font:12px monospace}
 label{display:block;font-size:13px;color:var(--mu);margin:12px 0 4px;font-weight:600}
 @media (max-width:600px){body{padding:14px 12px 70px}.top h1{font-size:26px}}
-.vl{background:var(--c2);color:#0d1015;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:700;text-decoration:none;white-space:nowrap;align-self:center}</style>
+.vl{background:var(--c2);color:#0d1015;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:700;text-decoration:none;white-space:nowrap;align-self:center}
+/* Acabado: respuesta al tocar y menos movimiento para quien lo pide */
+button,.btn,.stile{-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform 160ms cubic-bezier(.23,1,.32,1),background-color 150ms ease,border-color 150ms ease,filter 150ms ease}
+:is(button,.btn,.stile):active:not(:disabled){transform:scale(.97)}
+@media (hover:none){:is(.it,.pcard,.stile):hover{transform:none;border-color:var(--line)}.stile.next:hover{border-color:var(--c)}.stile.done:hover{border-color:#245a41}}
+:is(.it,.pcard,.stile):active{border-color:var(--c)}
+h1,h2{text-wrap:balance}:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+@media (max-width:600px){.top h1{font-size:30px}.bigplay .btn:first-child{flex:1 0 100%}}
+.stile.rest{opacity:1;background:transparent;border-style:dashed}
+.gtimer{font-variant-numeric:tabular-nums}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity!important}:is(button,.btn,.stile):active:not(:disabled){transform:none;opacity:.75}}
+</style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
@@ -194,7 +206,7 @@ function render(){
   const a=$('#app');
   if(view.w==null){
     const nx=nextS(),tot=D.weeks.reduce((s,W)=>s+W.ses.length,0),dn=Object.keys(PR).length;
-    a.innerHTML=`<div class="top"><h1>💪 Masa muscular · 12 semanas</h1><a class="back" style="text-decoration:none" href="../biblioteca/">📚 Biblioteca</a><button class="back" onclick="guide()">Guía</button><button class="back" onclick="cfgModal()">Nivel ${LV()} · test ${CFG.T}</button><button class="back" onclick="backup()">Copia</button></div>
+    a.innerHTML=`<div class="top"><h1>💪 Masa muscular&nbsp;· 12&nbsp;semanas</h1><a class="back" style="text-decoration:none" href="../biblioteca/">📚 Biblioteca</a><button class="back" onclick="guide()">Guía</button><button class="back" onclick="cfgModal()">Nivel ${LV()} · test ${CFG.T}</button><button class="back" onclick="backup()">Copia</button></div>
     <div class="card"><div class="sub">${dn} de ${tot} sesiones hechas</div><div class="bar"><i style="width:${dn/tot*100}%"></i></div>
     ${nx?`<div class="bigplay" style="margin:12px 0 0"><button class="btn" onclick="go(${nx[0].n},${nx[1].n})">Siguiente: semana ${nx[0].n} · sesión ${nx[1].n} →</button></div>`:'<div style="margin-top:8px">¡Programa completado! 🎉</div>'}</div>`+
     D.weeks.map(W=>{const d=W.ses.filter(S=>isDone(W.n,S.n)).length,test=[4,8,12].includes(W.n);
@@ -327,6 +339,9 @@ render();
  const cur=()=>JSON.stringify(view),base=go;
  try{history.replaceState({v:cur()},'')}catch(e){}
  window.go=go=function(a,b){base(a,b);try{history.pushState({v:cur()},'')}catch(e){}};
+ /* con una ventana abierta en la pantalla inicial, «atrás» la cierra en vez de salir */
+ let guarda=false;const baseM=showM;
+ window.showM=showM=function(h){baseM(h);if(!guarda&&!G&&!view.w){guarda=true;try{history.pushState(history.state,'')}catch(e){}}};
  window.addEventListener('popstate',e=>{
   const m=document.getElementById('m');
   if(m&&m.classList.contains('on')){closeM();try{history.pushState({v:cur()},'')}catch(x){}return}

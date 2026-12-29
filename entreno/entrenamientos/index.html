@@ -118,6 +118,17 @@ textarea{width:100%;height:120px;background:var(--card2);border:1px solid var(--
 .fxr{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.fxr:first-child{border-top:0}
 .fxn{min-width:26px;text-align:center;font-size:20px}
 .btn:disabled{opacity:.4}
+
+/* Acabado: respuesta al tocar y menos movimiento para quien lo pide */
+button,.btn,.pcard,.stile{-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform 160ms cubic-bezier(.23,1,.32,1),background-color 150ms ease,border-color 150ms ease,filter 150ms ease}
+:is(button,.btn,.pcard,.stile):active:not(:disabled){transform:scale(.97)}
+@media (hover:none){:is(.it,.pcard,.stile):hover{transform:none;border-color:var(--line)}.stile.next:hover{border-color:var(--c)}.stile.done:hover{border-color:#245a41}}
+:is(.it,.pcard,.stile):active{border-color:var(--c)}
+h1,h2{text-wrap:balance}:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+@media (max-width:600px){.top{flex-wrap:wrap;gap:8px}.top h1{font-size:30px}.top h1:first-child{flex:1 0 100%}.bigplay .btn:first-child{flex:1 0 100%}}
+.gtimer{font-variant-numeric:tabular-nums}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity!important}:is(button,.btn,.pcard,.stile):active:not(:disabled){transform:none;opacity:.75}}
 </style>
 </head>
 <body>
@@ -483,6 +494,10 @@ render();
   return P.ses.some(s=>s.n===m[2])?{p:P.id,s:m[2]}:{p:P.id,s:null};
  };
  let ignore=false;
+ /* con una ventana abierta en la pantalla inicial, «atrás» la cierra en vez de salir */
+ let guarda=false;const baseM=showM;
+ window.showM=showM=function(h){baseM(h);if(!guarda&&!G&&!view.p){guarda=true;try{history.pushState(history.state,'')}catch(e){}}};
+ window.addEventListener('popstate',()=>{if(!G&&hashFor(view)===location.hash.replace(/^#/,'')&&document.getElementById('m').classList.contains('on')){closeM();guarda=false}});
  const setHash=()=>{const h=hashFor(view);if(location.hash.replace(/^#/,'')!==h){try{location.hash=h?'#'+h:'#'}catch(e){}}};
  const base=go;
  window.go=go=function(a,b){base(a,b);setHash()};

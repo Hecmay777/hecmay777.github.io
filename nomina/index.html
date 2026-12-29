@@ -106,6 +106,12 @@ ul.hist li{display:flex;gap:8px;align-items:center;justify-content:space-between
 .cobro{font-size:.88rem;color:var(--muted)}
 .cobro b{color:var(--ink)}
 @media (prefers-reduced-motion:no-preference){.check{animation:in .25s ease both}@keyframes in{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}}
+
+/* Acabado: respuesta al tocar y menos movimiento para quien lo pide */
+button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform 160ms cubic-bezier(.23,1,.32,1),background-color 150ms ease,border-color 150ms ease,filter 150ms ease}
+:is(button):active:not(:disabled){transform:scale(.97)}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity!important}:is(button):active:not(:disabled){transform:none;opacity:.75}}
 </style>
 
 </head>
@@ -1059,10 +1065,17 @@ function dosPasos(btn, texto, accion) {
 }
 
 // Pestañas
+function verPestana(p) {
+  document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === p));
+  ['extras', 'nomina', 'ajustes'].forEach(t => $('v-' + t).hidden = t !== p);
+}
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
-  ['extras', 'nomina', 'ajustes'].forEach(t => $('v-' + t).hidden = t !== b.dataset.tab);
+  if (b.getAttribute('aria-selected') === 'true') return;
+  verPestana(b.dataset.tab);
+  try { history.pushState({ pestana: b.dataset.tab }, ''); } catch (e) {}
 });
+// «Atrás» vuelve a la pestaña anterior en vez de salir de la app
+addEventListener('popstate', e => verPestana((e.state && e.state.pestana) || 'extras'));
 
 // ---------- EXTRAS ----------
 let mes = hoy().slice(0, 7), tipoSel = 'sabado';

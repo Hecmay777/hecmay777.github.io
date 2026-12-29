@@ -192,6 +192,13 @@ a{color:var(--brand);text-underline-offset:2px}
 .lgb{min-height:44px}summary{padding:10px 0}
 .cn h2{font-size:17px}
 .cn-tag.ok{color:var(--pos)}
+
+/* Acabado: respuesta al tocar y menos movimiento para quien lo pide */
+.btn,.nav button,.sync{-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform 160ms cubic-bezier(.23,1,.32,1),background-color 150ms ease,border-color 150ms ease,filter 150ms ease}
+:is(.btn,.nav button,.sync):active:not(:disabled){transform:scale(.97)}
+#ojoBtn:empty{display:none}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity!important}:is(.btn,.nav button,.sync):active:not(:disabled){transform:none;opacity:.75}}
 </style>
 </head>
 <body>
