@@ -81,7 +81,7 @@ function filt(){const qs=nz2(F.q).split(/\s+/).filter(Boolean);
  else r.sort((a,b)=>a.n.localeCompare(b.n,'es'));return r}
 function listView(keepFocus){
  const r=filt(),a=$('#app');
- a.innerHTML=`<div class="top"><h1>📚 Biblioteca de ejercicios</h1><button class="btn ghost s" onclick="F.fav=!F.fav;F.n=60;listView()">${F.fav?'★ Solo favoritos':'☆ Favoritos ('+Object.keys(FAV).length+')'}</button></div>
+ a.innerHTML=`<div class="top"><h1>Biblioteca de ejercicios</h1><button class="btn ghost s" onclick="F.fav=!F.fav;F.n=60;listView()">${F.fav?'★ Solo favoritos':'☆ Favoritos ('+Object.keys(FAV).length+')'}</button></div>
  <input class="search" id="q" placeholder="Buscar ejercicio, músculo o articulación…" value="${esc(F.q)}" autocomplete="off">
  <div class="filters"><select id="fm" aria-label="Músculo"><option value="">Todos los músculos</option>${MUS.map(m=>`<option ${F.m===m?'selected':''}>${esc(m)}</option>`).join('')}</select>
  <select id="fj" aria-label="Articulación"><option value="">Todas las articulaciones</option>${JNT.map(m=>`<option ${F.j===m?'selected':''}>${esc(m)}</option>`).join('')}</select>
@@ -91,13 +91,16 @@ function listView(keepFocus){
  <div class="list">${r.slice(0,F.n).map(e=>`<button class="it" onclick="openEx(${e.i},true)">${FAV[e.i]?'<span class="st">★</span>':''}<b>${esc(cap1(e.n))}</b><div class="tags">${e.m.slice(0,3).map(m=>`<span class="chip">${esc(m)}</span>`).join('')}</div></button>`).join('')}</div>
  ${r.length>F.n?`<button class="btn ghost more" onclick="F.n+=60;listView()">Mostrar más (${r.length-F.n})</button>`:''}${r.length?'':'<div class="sub" style="margin-top:20px">No hay resultados. Prueba con otra palabra o quita filtros.</div>'}`;
  const q=$('#q');q.addEventListener('input',()=>{F.q=q.value;F.n=60;const p=q.selectionStart;listView();const q2=$('#q');q2.focus();q2.setSelectionRange(p,p)});
- $('#fm').onchange=e=>{F.m=e.target.value;F.n=60;listView()};$('#fj').onchange=e=>{F.j=e.target.value;F.n=60;listView()};$('#fp').onchange=e=>{F.prog=e.target.value;F.n=60;listView()};
+ $('#fm').onchange=e=>{F.m=e.target.value;filtra()};$('#fj').onchange=e=>{F.j=e.target.value;filtra()};$('#fp').onchange=e=>{F.prog=e.target.value;filtra()};
  CUR=null}
+/* un filtro es un paso: «atrás» lo quita en vez de salir */
+function filtra(){F.n=60;ALTO=0;listView();try{history.pushState({c:null,s:[],f:Object.assign({},F)},'')}catch(e){}}
 function pushH(){try{history.pushState({c:CUR,s:STACK.slice()},'')}catch(e){}}
-function openEx(id,fresh){if(fresh)STACK=[];else if(CUR)STACK.push(CUR);CUR=id;detView(id);window.scrollTo(0,0);pushH()}
+let ALTO=0;/* dónde estaba la lista, para volver al mismo sitio */
+function openEx(id,fresh){if(fresh){STACK=[];ALTO=scrollY}else if(CUR)STACK.push(CUR);CUR=id;detView(id);window.scrollTo(0,0);pushH()}
 function back(){if(history.state&&history.state.c){history.back()}else{STACK=[];listView()}}
-window.addEventListener('popstate',e=>{const st=e.state;if(st&&st.c){CUR=st.c;STACK=st.s||[];detView(CUR)}else{STACK=[];listView()}window.scrollTo(0,0)});
-try{history.replaceState({c:null,s:[]},'')}catch(e){}
+window.addEventListener('popstate',e=>{const st=e.state;if(st&&st.c){CUR=st.c;STACK=st.s||[];detView(CUR)}else{STACK=[];if(st&&st.f)F=Object.assign({},st.f,{n:Math.max(F.n,60)});listView();window.scrollTo(0,ALTO);return}window.scrollTo(0,0)});
+try{history.scrollRestoration='manual';history.replaceState({c:null,s:[],f:Object.assign({},F)},'')}catch(e){}
 function filtBy(k,v){F={q:'',m:'',j:'',fav:false,prog:'',n:60};F[k]=v;STACK=[];CUR=null;listView();window.scrollTo(0,0);pushH()}
 function detView(id){const e=BY[id],a=$('#app');
  let an=typeof animFor==='function'?animFor(e.n):null;if(an){const n=nz(e.n);if(!ANIM[an].k.some(k=>n===k||n===k+'s'||n===k+'es'||n===k.replace(/a$/,'as')))an=null}

@@ -172,7 +172,7 @@ a{color:var(--brand);text-underline-offset:2px}
 .cn-hero{background:linear-gradient(150deg,#0f766e,#0b5d57)}.cn-hero.mal{background:linear-gradient(150deg,#b91c1c,#991b1b);color:#fff}.cn-hero small{opacity:1}
 .nav button{min-width:0;overflow-wrap:anywhere;hyphens:auto}.nav button:focus-visible,.sheet:focus-visible{outline:3px solid var(--brand);outline-offset:-3px}.sheet:focus{outline:none}
 .toast{bottom:calc(var(--navh,76px) + 12px)}.toast button{color:inherit;text-decoration:underline}
-@media (max-width:380px){.toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 10px)}}
+.toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 10px)}/* arriba: abajo tapaba «Guardar» */
 :root:not([data-theme="light"]) .toast{background:#2a2f2d;color:#f1f4f3}
 @media (prefers-color-scheme:light){.toast{background:var(--ink);color:#fff}}
 .nav button{opacity:1}.nav button.on::before{display:none}.nav button.on{font-weight:700}
@@ -1634,7 +1634,7 @@ function seccionCuentas(){
      +(cuentasVis().length>1?'<button class="x" style="font-size:15px;margin-top:6px" onclick="quitarCuenta(\''+id+'\')">Quitar esta cuenta</button>':'')+'</div>'}).join('')
    +'<button class="btn ghost" onclick="nuevaCuenta()">+ Añadir cuenta</button></section>';
 }
-function setCuenta(id,k,v){const c=cfg.cuentas.find(x=>x.id===id);if(!c)return;v=k==='nombre'?String(v).trim()||c.nombre:v;c[k]=v;saveCfg();if(!/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))render()}
+function setCuenta(id,k,v){const c=cfg.cuentas.find(x=>x.id===id);if(!c)return;v=k==='nombre'?String(v).trim()||c.nombre:v;c[k]=v;saveCfg();/* al cambiar el nombre no se redibuja: el botón que se está tocando desaparecería */if(k!=='nombre'&&!/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))render()}
 function nuevaCuenta(datos){
   const c=Object.assign({id:'k_'+uid().slice(0,8),nombre:'Cuenta nueva',tipo:'dia',banco:'otro',persona:'',saldo:null,fecha:'',ts:0},datos||{});
   cfg.cuentas.push(c);saveCfg();render();return c;

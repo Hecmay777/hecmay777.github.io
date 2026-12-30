@@ -133,6 +133,10 @@ button,.boton-pdf{-webkit-tap-highlight-color:transparent;touch-action:manipulat
 :is(button,.boton-pdf):active:not(:disabled){transform:scale(.97)}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity!important}:is(button,.boton-pdf):active:not(:disabled){transform:none;opacity:.75}}
+  .aviso-abajo { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; z-index: 50; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - 32px); padding: 4px 8px 4px 16px; border-radius: 12px; background: #1d2321; color: #fff; font-size: 16px; box-shadow: 0 8px 24px rgb(0 0 0 / .28); animation: sube 250ms cubic-bezier(.23,1,.32,1); }
+  .aviso-abajo button { min-height: 44px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+  @keyframes sube { from { opacity: 0; transform: translateY(12px); } }
+  @media (prefers-reduced-motion: reduce) { .aviso-abajo { animation: none; } }
 </style>
 </head>
 <body>
@@ -239,8 +243,9 @@ button,.boton-pdf{-webkit-tap-highlight-color:transparent;touch-action:manipulat
     let t = String(txt).trim().replace(/\s/g, "");
     if (!t) return NaN;
     if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
-    else if ((t.match(/\./g) || []).length > 1) t = t.replace(/\./g, "");
-    return Number(t);
+    // Un punto con tres cifras detrás son miles («7.854»), como en Nómina; «0.192» sigue siendo decimal
+    else if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+    return /^\d*\.?\d+$/.test(t) ? Number(t) : NaN;
   }
 
   const eur = n => n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
@@ -310,12 +315,25 @@ button,.boton-pdf{-webkit-tap-highlight-color:transparent;touch-action:manipulat
       li.querySelector("button").addEventListener("click", () => {
         estado.hojas = estado.hojas.filter(x => x.id !== h.id);
         guardar(); pintar();
+        avisar("Hoja de " + pts(h.puntos) + " puntos quitada", () => { estado.hojas.push(h); guardar(); pintar(); });
       });
       lista.appendChild(li);
     });
     $("vacio").hidden = hojas.length > 0;
 
     pintarRapido();
+  }
+
+  // Aviso abajo con «Deshacer», durante 7 segundos
+  let quitaAviso;
+  function avisar(texto, deshacer) {
+    document.querySelector(".aviso-abajo")?.remove(); clearTimeout(quitaAviso);
+    const a = document.createElement("div"); a.className = "aviso-abajo"; a.setAttribute("role", "status");
+    a.innerHTML = '<span></span><button type="button">Deshacer</button>';
+    a.firstChild.textContent = texto;
+    a.lastChild.addEventListener("click", () => { deshacer(); a.remove(); });
+    document.body.appendChild(a);
+    quitaAviso = setTimeout(() => a.remove(), 7000);
   }
 
   function pintarRapido() {
@@ -345,7 +363,11 @@ button,.boton-pdf{-webkit-tap-highlight-color:transparent;touch-action:manipulat
 
   $("b-vaciar").addEventListener("click", () => { $("confirmar").hidden = false; });
   $("b-no").addEventListener("click", () => { $("confirmar").hidden = true; });
-  $("b-si").addEventListener("click", () => { estado.hojas = []; guardar(); $("confirmar").hidden = true; pintar(); });
+  $("b-si").addEventListener("click", () => {
+    const antes = estado.hojas;
+    estado.hojas = []; guardar(); $("confirmar").hidden = true; pintar();
+    if (antes.length) avisar("Mes vaciado", () => { estado.hojas = antes.concat(estado.hojas); guardar(); pintar(); });
+  });
 
   [["a-minimo", "minimo"], ["a-base", "base"], ["a-umbral", "umbral"], ["a-tarifa", "tarifa"]].forEach(([id, k]) => {
     const el = $(id);

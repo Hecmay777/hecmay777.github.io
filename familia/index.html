@@ -1241,7 +1241,7 @@ function seccionCuentas(){
      +(cuentasVis().length>1?'<button class="x" style="font-size:15px;margin-top:6px" onclick="quitarCuenta(\''+id+'\')">Quitar esta cuenta</button>':'')+'</div>'}).join('')
    +'<button class="btn ghost" onclick="nuevaCuenta()">+ Añadir cuenta</button></section>';
 }
-function setCuenta(id,k,v){const c=cfg.cuentas.find(x=>x.id===id);if(!c)return;v=k==='nombre'?String(v).trim()||c.nombre:v;c[k]=v;saveCfg();render()}
+function setCuenta(id,k,v){const c=cfg.cuentas.find(x=>x.id===id);if(!c)return;v=k==='nombre'?String(v).trim()||c.nombre:v;c[k]=v;saveCfg();/* al cambiar el nombre no se redibuja: el botón que se está tocando desaparecería */if(k!=='nombre')render()}
 function nuevaCuenta(datos){
   const c=Object.assign({id:'k_'+uid().slice(0,8),nombre:'Cuenta nueva',tipo:'dia',banco:'otro',persona:'',saldo:null,fecha:'',ts:0},datos||{});
   cfg.cuentas.push(c);saveCfg();render();return c;
