@@ -1,23 +1,44 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d1015"><title>Mis apps de entrenamiento</title>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mis apps de entrenamiento</title>
+<link rel="icon" href="entrenamientos/icon-192.png">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f4f6">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1317">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-*{box-sizing:border-box}
-body{background:#0d1015;color:#eef2f7;font:16px/1.45 system-ui,sans-serif;max-width:560px;min-height:100dvh;margin:0 auto;padding:clamp(28px,8vh,72px) 20px 32px}
-h1{font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
-p{margin:0 0 26px;color:#9aa7ba}
-a{--c:#ff6a3d;display:flex;align-items:center;gap:16px;background:#171c24;border:1px solid #2a3340;border-radius:20px;padding:16px;margin-bottom:12px;color:inherit;text-decoration:none;font-weight:700;font-size:18px;line-height:1.25;-webkit-tap-highlight-color:transparent;transition:transform 160ms cubic-bezier(.23,1,.32,1),border-color 150ms ease}
-a:nth-of-type(2){--c:#ffb43d}a:nth-of-type(3){--c:#3ddc97}
-img{width:56px;height:56px;border-radius:14px;flex:none}
-span{flex:1;min-width:0}
-small{display:block;color:#9aa7ba;font-weight:400;margin-top:3px;font-size:14px}
-a::after{content:"";width:9px;height:9px;border:solid var(--c);border-width:2.5px 2.5px 0 0;transform:rotate(45deg);margin-right:6px;flex:none}
-a:active{transform:scale(.98);border-color:var(--c)}
-a:focus-visible{outline:3px solid var(--c);outline-offset:2px}
-@media (hover:hover) and (pointer:fine){a:hover{border-color:var(--c)}}
-@media (prefers-reduced-motion:reduce){a:active{transform:none}}
-</style></head>
-<body><h1>¿Qué toca hoy?</h1><p>Elige y empieza.</p>
-<a href="entrenamientos/"><img src="entrenamientos/icon-192.png" alt=""><span>Entrenamientos guiados<small>Primal, Ring Master, Unbreakable, Aurum, Élite</small></span></a>
-<a href="masa-muscular/"><img src="masa-muscular/icon-192.png" alt=""><span>Masa muscular<small>12 semanas · Muscle Hunters</small></span></a>
-<a href="biblioteca/"><img src="biblioteca/icon-192.png" alt=""><span>Biblioteca de ejercicios<small>609 ejercicios</small></span></a>
-</body></html>
+@font-face{font-family:"Archivo";src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f6,#0f1317);--tx:light-dark(#12161c,#f1f5f8);--mu:light-dark(#505b69,#a9b5c0)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--tx);font:16px/1.4 Archivo,system-ui,sans-serif;min-height:100dvh;padding:calc(20px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{max-width:980px;margin:0 auto}
+h1{font-size:36px;font-weight:800;font-stretch:76%;line-height:1.05;margin-bottom:16px}
+.g{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+a{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:232px;padding:14px;border-radius:22px;overflow:hidden;background:var(--f);color:var(--t);text-decoration:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform .16s cubic-bezier(.23,1,.32,1)}
+a:active{transform:scale(.98)}a:focus-visible{outline:3px solid var(--tx);outline-offset:3px}
+a.w{grid-column:1/-1;min-height:166px;padding-right:46%}
+.fig{position:absolute;top:6px;left:50%;translate:-50% 0;width:172px;aspect-ratio:4/3;background-repeat:no-repeat;background-size:1400% 100%;animation:mueve var(--d) steps(14,jump-none) infinite alternate;filter:drop-shadow(0 3px 6px #0004)}
+.w .fig{left:auto;right:-6px;translate:0 0;top:50%;margin-top:-79px;width:210px}
+@keyframes mueve{from{background-position-x:0}to{background-position-x:100%}}
+h2{position:relative;font-size:24px;font-weight:800;font-stretch:78%;line-height:1.05;text-wrap:balance}
+p{position:relative;font-size:15px;line-height:1.3;margin-top:4px;font-weight:500}
+@media (min-width:760px){.g{grid-template-columns:repeat(4,1fr)}a.w{grid-column:span 1;padding-right:14px;min-height:232px}.w .fig{right:auto;left:50%;translate:-50% 0;top:6px;margin:0;width:172px}}
+@media (max-width:340px){.fig{width:150px}.w .fig{width:170px;margin-top:-64px}h2{font-size:21px}}
+@media (prefers-reduced-motion:reduce){.fig{animation:none;background-position-x:46%}a{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Mis entrenamientos</h1>
+<div class="g">
+<a class="w" style="--f:#9fd3f5;--t:#0d2233" href="entrenamientos/"><span class="fig" style="--d:1.3s;background-image:url(fig/hangknee.webp)"></span><h2>Entrenamientos guiados</h2><p>Primal, Ring Master, Unbreakable, Aurum y Élite</p></a>
+<a style="--f:#a3231a;--t:#fff" href="masa-muscular/"><span class="fig" style="--d:1.3s;background-image:url(fig/thruster.webp)"></span><h2>Masa muscular</h2><p>12 semanas, por niveles</p></a>
+<a style="--f:#a78bff;--t:#1a1036" href="entrenamientos/#flow"><span class="fig" style="--d:2.4s;background-image:url(fig/cobra.webp)"></span><h2>Flow</h2><p>Descanso activo</p></a>
+<a class="w" style="--f:#b8e05a;--t:#162008" href="biblioteca/"><span class="fig" style="--d:1.3s;background-image:url(fig/pistol.webp)"></span><h2>Biblioteca de ejercicios</h2><p>609 ejercicios con técnica, vídeo y músculos</p></a>
+</div>
+</main>
+</body>
+</html>

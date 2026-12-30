@@ -1,7 +1,12 @@
-const C='masa-muscular-v2';const F=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
+const C='masa-muscular-v10',DIB='entreno-dibujos-v1';const F=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'],G=['../archivo.woff2','../fig/back.webp','../fig/bridge.webp','../fig/bridge1.webp','../fig/bulgarian.webp','../fig/burpee.webp','../fig/calf.webp','../fig/climber.webp','../fig/cobra.webp','../fig/crunch.webp','../fig/dips.webp','../fig/downdog.webp','../fig/farmer.webp','../fig/hangknee.webp','../fig/hspu.webp','../fig/jack.webp','../fig/jump.webp','../fig/kbrow.webp','../fig/knees.webp','../fig/legraise.webp','../fig/lunge.webp','../fig/nordic.webp','../fig/paleo.webp','../fig/pallof.webp','../fig/pardip.webp','../fig/pike.webp','../fig/pistol.webp','../fig/plank.webp','../fig/pull.webp','../fig/push.webp','../fig/rdl.webp','../fig/rope.webp','../fig/row.webp','../fig/sidelunge.webp','../fig/sideplank.webp','../fig/situp.webp','../fig/spider.webp','../fig/sprint.webp','../fig/squat.webp','../fig/swing.webp','../fig/taps.webp','../fig/thruster.webp','../fig/tricep.webp','../fig/vup.webp'];
+// Los dibujos y la letra son los mismos para las tres apps: se bajan una vez. Si alguno falla, la app se instala igual.
+const dibujos=()=>caches.open(DIB).then(async c=>{for(const u of G)if(!await c.match(u))await c.add(u).catch(()=>{})});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(dibujos).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('masa-muscular-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const red=fetch(e.request).then(r=>{if(r.ok){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp)).catch(()=>{});return r}return r.status>=500?caches.match(e.request).then(m=>m||r):r});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;
+const u=new URL(e.request.url);if(u.origin!==location.origin)return;
+if(/\/entreno\/(fig\/|archivo)/.test(u.pathname)){e.respondWith(caches.match(e.request).then(m=>m||fetch(e.request).then(r=>{if(r.ok){const cp=r.clone();caches.open(DIB).then(c=>c.put(e.request,cp)).catch(()=>{})}return r})));return}
+const red=fetch(e.request).then(r=>{if(r.ok){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp)).catch(()=>{});return r}return r.status>=500?caches.match(e.request).then(m=>m||r):r});
 // Con mala cobertura no se espera: a los 3 s sale la copia guardada y la nueva queda lista para la próxima vez.
-const copia=()=>caches.match(e.request).then(m=>m||(e.request.mode==='navigate'?caches.match('index.html'):undefined));
+const copia=()=>caches.match(e.request,{ignoreSearch:true}).then(m=>m||(e.request.mode==='navigate'?caches.match('index.html'):undefined));
 e.waitUntil(red.catch(()=>{}));e.respondWith(Promise.race([red,new Promise(s=>setTimeout(s,3000)).then(copia).then(m=>m||red)]).catch(()=>copia().then(m=>m||Response.error())))});
