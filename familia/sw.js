@@ -1,6 +1,6 @@
 /* Cuentas de Casa (copia para la familia): permite instalar la app y abrirla sin conexión.
    Siempre intenta la versión más nueva de internet; si no hay conexión, usa la guardada. */
-const CACHE='familia-v2';
+const CACHE='familia-v3';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest'])).catch(()=>{}))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('familia-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
