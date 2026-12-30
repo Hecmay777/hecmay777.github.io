@@ -41,3 +41,5 @@
 - Un cambio de aspecto puede esconder un botón cuando falta un dato (sin teléfono, sin foto): probar también sin él.
 - Un enlace apuntado en una nota puede estar anticuado: abrirlo.
 - Compilar una variante y arrancar otra da resultados falsos.
+- Antes de cambiar un texto visible, buscar si alguna prueba de la web **ya publicada** lo espera: la publicación sale bien y el aviso llega después.
+- Un banco de fotos que pide esperar se respeta: menos consultas, no más insistencia.

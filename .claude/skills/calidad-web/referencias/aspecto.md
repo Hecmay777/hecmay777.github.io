@@ -6,7 +6,7 @@ Contestar en una frase cada una:
 - ¿Qué tiene este negocio que no tenga otro? (el oficio, el sitio, un material, una costumbre)
 - ¿Qué **único** detalle se recordará? Ejemplos nuestros: la etiqueta de almacén en Visión Macedonia, la casa de noche con la ventana encendida para las gestoras, la pista en el marcador de pádel.
 
-El detalle no es un adorno suelto: **se usa en todo el recorrido**. En Visión Macedonia la etiqueta sirve de portada, de hueco cuando falta la foto, para atar los packs y para la pegatina impresa. Eso es lo que quita el aire de plantilla.
+El detalle no es un adorno suelto: **se usa en todo el recorrido**. En Visión Macedonia la etiqueta sirve de portada, de hueco cuando falta la foto, para atar los packs y para la pegatina impresa. Eso es lo que quita el aire de plantilla. En Mostrador, la portada es un mostrador: el cliente pide hora a un lado y la cita aparece al otro. **Si el producto se puede tocar en la portada, vale más que describirlo.**
 
 De ahí salen los colores, las letras y las formas. Cada proyecto tiene los suyos: no unificar todas las webs. En una mejora se respeta la identidad que ya hay; en un rediseño se cambia de verdad.
 
