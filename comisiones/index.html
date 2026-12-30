@@ -133,6 +133,13 @@ button,.boton-pdf{-webkit-tap-highlight-color:transparent;touch-action:manipulat
 :is(button,.boton-pdf):active:not(:disabled){transform:scale(.97)}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity!important}:is(button,.boton-pdf):active:not(:disabled){transform:none;opacity:.75}}
+  .meses { display: flex; align-items: center; gap: 4px; margin-left: -12px; }
+  .meses button { width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: inherit; font-size: 26px; line-height: 1; cursor: pointer; }
+  .meses p { min-width: 9.5em; text-align: center; font-weight: 600; margin: 0; }
+  .otros { margin-top: 8px; }
+  .otros button { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; width: 100%; padding: 10px 0; border: 0; border-top: 1px solid var(--borde); border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .otros i { grid-row: 2; font-style: normal; font-size: 14px; color: var(--suave); }
+  .otros b { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-variant-numeric: tabular-nums; }
   .aviso-abajo { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; z-index: 50; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - 32px); padding: 4px 8px 4px 16px; border-radius: 12px; background: #1d2321; color: #fff; font-size: 16px; box-shadow: 0 8px 24px rgb(0 0 0 / .28); animation: sube 250ms cubic-bezier(.23,1,.32,1); }
   .aviso-abajo button { min-height: 44px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
   @keyframes sube { from { opacity: 0; transform: translateY(12px); } }
@@ -145,7 +152,7 @@ button,.boton-pdf{-webkit-tap-highlight-color:transparent;touch-action:manipulat
   <div class="cabeza">
     <div>
       <h1>Comisiones del reparto</h1>
-      <p id="mes-texto">Puntos del mes</p>
+      <div class="meses"><button type="button" id="m-ant" aria-label="Mes anterior">‹</button><p id="mes-texto" aria-live="polite">Puntos del mes</p><button type="button" id="m-sig" aria-label="Mes siguiente">›</button></div>
     </div>
   </div>
 </header>
@@ -188,12 +195,17 @@ button,.boton-pdf{-webkit-tap-highlight-color:transparent;touch-action:manipulat
     <ul class="hojas" id="lista"></ul>
     <p class="vacio" id="vacio">Todavía no hay hojas. Añade la primera arriba. Si una fecha se repite, la marco para que no la cuentes dos veces.</p>
     <div class="acciones">
-      <button class="secundario" type="button" id="b-vaciar">Empezar mes nuevo</button>
+      <button class="secundario" type="button" id="b-vaciar">Vaciar este mes</button>
     </div>
     <div class="confirmar" id="confirmar" hidden>
-      <span>¿Borrar todas las hojas de este mes?</span>
+      <span>¿Borrar todas las hojas de <span id="m-vaciar"></span>? Los demás meses no se tocan.</span>
       <div><button class="principal" type="button" id="b-si">Sí, borrar</button><button class="secundario" type="button" id="b-no">Cancelar</button></div>
     </div>
+  </section>
+
+  <section class="panel" id="otros" hidden>
+    <h2>Otros meses</h2>
+    <div class="otros" id="otros-lista"></div>
   </section>
 
   <section class="panel">
@@ -267,9 +279,18 @@ button,.boton-pdf{-webkit-tap-highlight-color:transparent;touch-action:manipulat
 
   const $ = id => document.getElementById(id);
 
+  // El mes que se ve: el de la última hoja apuntada o, si no hay, el de hoy
+  const hoyMes = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
+  let mes = estado.hojas.map(h => h.fecha.slice(0, 7)).sort().pop() || hoyMes();
+  const delMes = m => estado.hojas.filter(h => h.fecha.slice(0, 7) === m).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const nombreMes = m => { const s = new Date(m + "-15T12:00:00").toLocaleDateString("es-ES", { month: "long", year: "numeric" }); return s[0].toUpperCase() + s.slice(1); };
+  const mueve = (m, n) => { const d = new Date(Number(m.slice(0, 4)), Number(m.slice(5)) - 1 + n, 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
+  function irA(m) { mes = m; $("confirmar").hidden = true; pintar(); }
+
   function pintar() {
     const f = estado.formula;
-    const hojas = [...estado.hojas].sort((a, b) => a.fecha.localeCompare(b.fecha));
+    // Cada mes se cobra por separado: solo cuentan las hojas del mes que se está viendo
+    const hojas = delMes(mes);
     const total = hojas.reduce((s, h) => s + h.puntos, 0);
     const r = calcular(total, f);
 
@@ -290,10 +311,18 @@ button,.boton-pdf{-webkit-tap-highlight-color:transparent;touch-action:manipulat
       est.textContent = "Llevas " + pts(r.extraPts) + " puntos por encima: +" + eur(r.extra) + ".";
     }
 
-    const meses = [...new Set(hojas.map(h => h.fecha.slice(0, 7)))];
-    $("mes-texto").textContent = meses.length
-      ? meses.map(m => new Date(m + "-15T12:00:00").toLocaleDateString("es-ES", { month: "long", year: "numeric" })).join(" y ")
-      : "Puntos del mes";
+    $("mes-texto").textContent = nombreMes(mes);
+    $("b-vaciar").hidden = !hojas.length;
+    $("m-vaciar").textContent = nombreMes(mes);
+    const otros = [...new Set(estado.hojas.map(h => h.fecha.slice(0, 7)))].filter(m => m !== mes).sort().reverse();
+    $("otros").hidden = !otros.length;
+    $("otros-lista").replaceChildren(...otros.map(m => {
+      const p = delMes(m).reduce((s, h) => s + h.puntos, 0), b = document.createElement("button");
+      b.type = "button"; b.innerHTML = "<span></span><i></i><b></b>";
+      b.children[0].textContent = nombreMes(m); b.children[1].textContent = pts(p) + " puntos"; b.children[2].textContent = eur(calcular(p, f).total);
+      b.addEventListener("click", () => { irA(m); scrollTo({ top: 0 }); });
+      return b;
+    }));
 
     let q1 = 0, q2 = 0;
     hojas.forEach(h => { if (Number(h.fecha.slice(8, 10)) <= 15) q1 += h.puntos; else q2 += h.puntos; });
@@ -352,6 +381,7 @@ button,.boton-pdf{-webkit-tap-highlight-color:transparent;touch-action:manipulat
     const hoja = { id: Date.now() + Math.random(), fecha, puntos: n };
     if (hasta && hasta !== fecha) hoja.hasta = hasta;
     estado.hojas.push(hoja);
+    mes = fecha.slice(0, 7);
     guardar();
     $("f-puntos").value = "";
     $("f-puntos").focus();
@@ -364,9 +394,9 @@ button,.boton-pdf{-webkit-tap-highlight-color:transparent;touch-action:manipulat
   $("b-vaciar").addEventListener("click", () => { $("confirmar").hidden = false; });
   $("b-no").addEventListener("click", () => { $("confirmar").hidden = true; });
   $("b-si").addEventListener("click", () => {
-    const antes = estado.hojas;
-    estado.hojas = []; guardar(); $("confirmar").hidden = true; pintar();
-    if (antes.length) avisar("Mes vaciado", () => { estado.hojas = antes.concat(estado.hojas); guardar(); pintar(); });
+    const fuera = delMes(mes), m = mes;
+    estado.hojas = estado.hojas.filter(h => !fuera.includes(h)); guardar(); $("confirmar").hidden = true; pintar();
+    if (fuera.length) avisar(nombreMes(m) + " vaciado", () => { estado.hojas = estado.hojas.concat(fuera); guardar(); irA(m); });
   });
 
   [["a-minimo", "minimo"], ["a-base", "base"], ["a-umbral", "umbral"], ["a-tarifa", "tarifa"]].forEach(([id, k]) => {
@@ -461,7 +491,7 @@ button,.boton-pdf{-webkit-tap-highlight-color:transparent;touch-action:manipulat
           const revisar = c.secciones !== 2;
           if (revisar) dudosas++;
           estado.hojas.push({ id: Date.now() + Math.random(), fecha: c.fecha, puntos: c.puntos, codigo: c.codigo, revisar });
-          nuevas++; puntosNuevos += c.puntos;
+          nuevas++; puntosNuevos += c.puntos; mes = c.fecha.slice(0, 7);
         }
       } catch { sinCargas.push(archivo.name); }
     }
@@ -474,6 +504,8 @@ button,.boton-pdf{-webkit-tap-highlight-color:transparent;touch-action:manipulat
     informar(partes.join(" ") || "No había nada nuevo que añadir.", !nuevas || dudosas > 0);
   });
 
+  $("m-ant").addEventListener("click", () => irA(mueve(mes, -1)));
+  $("m-sig").addEventListener("click", () => irA(mueve(mes, 1)));
   $("f-fecha").value = new Date().toISOString().slice(0, 10);
   pintar();
 </script>

@@ -165,6 +165,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;transit
         <label>o euros<input type="text" inputmode="decimal" id="coEuros"></label>
         <label>Extra de verano €<input type="text" inputmode="decimal" id="coExtra"></label>
       </div>
+      <button type="button" class="btn small" id="coTrae" hidden></button>
       <div class="num" id="coRes"></div>
       <div class="row"><button class="btn" id="coSave">Guardar comisión</button><button class="btn small danger" id="coDel">Borrar comisión</button></div>
     </div>
@@ -1124,7 +1125,18 @@ function pintaCo() {
   else if (c.euros != null) t = `Comisión: ${eur(c.euros + (c.extra || 0))}`;
   else if (c.puntos != null) { const b = NC.comisionDe(c.puntos, comCfg(mes)); t = `${c.puntos.toLocaleString('es-ES')} puntos → ${eur(b)}` + (c.extra ? ` + ${eur(c.extra)} = ${eur(b + c.extra)}` : ''); }
   $('coRes').textContent = t;
+  // Los puntos apuntados en la calculadora de comisiones (misma web, mismo móvil), sin copiarlos a mano
+  const p = puntosDeComisiones();
+  $('coTrae').hidden = !p || c.puntos === p || c.euros != null;
+  if (p) $('coTrae').textContent = `Traer los ${p.toLocaleString('es-ES', { maximumFractionDigits: 2 })} puntos de Comisiones`;
 }
+function puntosDeComisiones() {
+  try {
+    const h = JSON.parse(localStorage.getItem('comisiones-reparto-v1')).hojas.filter(x => x.fecha.slice(0, 7) === mes);
+    return Math.round(h.reduce((s, x) => s + (Number(x.puntos) || 0), 0) * 100) / 100;
+  } catch (e) { return 0; }
+}
+$('coTrae').onclick = () => { $('coPuntos').value = puntosDeComisiones().toLocaleString('es-ES', { maximumFractionDigits: 2 }); coSucio = true; pintaCo(); $('coSave').focus(); };
 ['coPuntos', 'coEuros', 'coExtra'].forEach(id => $(id).oninput = () => { coSucio = true; pintaCo(); });
 $('coSave').onclick = () => {
   const c = leerCo();
