@@ -144,6 +144,9 @@ button,.boton-pdf{-webkit-tap-highlight-color:transparent;touch-action:manipulat
   .aviso-abajo button { min-height: 44px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
   @keyframes sube { from { opacity: 0; transform: translateY(12px); } }
   @media (prefers-reduced-motion: reduce) { .aviso-abajo { animation: none; } }
+
+/* Letra pequeña legible y zonas de toque */
+.etiqueta{font-size:.94rem!important;text-transform:none!important;letter-spacing:0!important}label,label small,label span,.muted,small{font-size:.94rem!important}details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;list-style:none}details>summary::-webkit-details-marker{display:none}details>summary::after{content:"+";margin-left:auto;font-size:1.6rem;font-weight:400}details[open]>summary::after{content:"−"}
 </style>
 </head>
 <body>

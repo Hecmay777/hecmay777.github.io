@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mi Nómina al Céntimo</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 body{margin:0}
 /* Hoja de ruta: una columna de trabajo, cabecera tipo albarán con pestañas; cifras en mono tabular */
@@ -112,6 +110,22 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;transit
 :is(button):active:not(:disabled){transform:scale(.97)}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity!important}:is(button):active:not(:disabled){transform:none;opacity:.75}}
+
+/* Acabado: letra propia, cifras claras, botones y campos cómodos para el dedo */
+@font-face{font-family:"Archivo";src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{--f-body:"Archivo",system-ui,sans-serif;--f-num:"Archivo",system-ui,sans-serif}
+.sub{font-size:.94rem;text-transform:none;letter-spacing:0}h1{font-size:1.75rem;line-height:1;letter-spacing:0}
+nav button{text-transform:none;letter-spacing:0;font-size:1.08rem;font-weight:650;min-height:48px;border-bottom-width:4px}
+h2{font-size:1.35rem;font-weight:800;font-stretch:80%}h3{font-size:1.12rem}.panel{border:0;border-radius:18px}.drop{border-radius:18px;border-color:var(--muted);padding:30px 18px}
+.muted,.cobro,.empty,label,ul.hist,.check p,.veredicto span{font-size:.97rem}label{color:var(--ink);align-content:end}.grid2,.grid3{align-items:end}
+input,select{min-height:50px;border:0;box-shadow:inset 0 0 0 1.5px var(--line);border-radius:12px;font-size:1.06rem;font-variant-numeric:tabular-nums}
+.btn{min-height:50px;border:0;border-radius:14px;font-size:1.04rem;font-stretch:100%;letter-spacing:0;background:var(--bg)}.btn.primary{background:var(--accent)}.btn.small{min-height:44px;font-size:.97rem;padding:8px 14px;flex:none;white-space:nowrap}.btn.danger{color:var(--bad)}.row>.btn:not(.small){flex:1 1 150px}
+.monthbar .btn{width:50px;padding:0;font-size:1.6rem;line-height:1}.monthbar strong{font-size:1.5rem;font-weight:800;font-stretch:80%}
+.totales{border:0;border-radius:0;gap:14px 10px;overflow:visible}.totales div{border:0!important;padding:0;background:none!important}.totales small{font-size:.94rem;text-transform:none;letter-spacing:0}.totales b{font-size:1.75rem;font-weight:800;font-stretch:78%;line-height:1.05}
+.tipo{border:0;border-radius:14px;min-height:72px;align-content:center;box-shadow:inset 0 0 0 1.5px var(--line)}.tipo b{font-size:1.08rem}.tipo span{font-size:.94rem}.tipo[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);box-shadow:none}.tipo[aria-pressed="true"] span{color:inherit}
+.chip{font-size:.9rem;text-transform:none;letter-spacing:0;border:0;padding:5px 11px}.saved button{min-height:44px;padding:8px 16px;font-size:.97rem}ul.lista li{min-height:58px}ul.hist{gap:0}ul.hist li{padding:10px 0;border-top:1px solid var(--line);gap:14px;line-height:1.4}ul.hist li>:first-child{min-width:0;flex:1}
+.veredicto,.aviso-box{border-radius:16px}.veredicto strong{font-size:1.7rem;font-weight:800;line-height:1.1}textarea{font-size:.94rem}
+@media (max-width:360px){input[type=date]{padding-inline:8px;font-size:1rem}.monthbar strong{font-size:1.3rem}.tipo b{font-size:.98rem}.panel{padding:14px}}
 </style>
 
 </head>
