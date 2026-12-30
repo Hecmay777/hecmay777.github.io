@@ -20,6 +20,9 @@ self.addEventListener('fetch',e=>{
   const propio=u.origin===self.location.origin;
   const libreria=/cdnjs\.cloudflare\.com/.test(u.host); // lectores de Excel y PDF
   if(!propio&&!libreria)return;
-  e.respondWith(fetch(r).then(res=>{if(res&&res.ok){const copia=res.clone();caches.open(CACHE).then(c=>c.put(r,copia))}return res})
-    .catch(()=>caches.match(r).then(m=>m||(r.mode==='navigate'?caches.match('./'):undefined))));
+  const red=fetch(r).then(res=>{if(res&&res.ok){const copia=res.clone();caches.open(CACHE).then(c=>c.put(r,copia))}return res});
+  /* Con mala cobertura no se espera: a los 3 s sale la copia guardada y la nueva queda lista para la próxima vez. */
+  const copia=()=>caches.match(r).then(m=>m||(r.mode==='navigate'?caches.match('./'):undefined));
+  e.waitUntil(red.catch(()=>{}));
+  e.respondWith(Promise.race([red,new Promise(s=>setTimeout(s,3000)).then(copia).then(m=>m||red)]).catch(()=>copia().then(m=>m||Response.error())));
 });
