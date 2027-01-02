@@ -138,8 +138,8 @@ const EXA={"abdominales":"situp","abdominales en v":"vup","abdominales con giro"
 const nomb=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim();
 const nomLimpio=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
 const movDe=n=>{const r=EXA[nomLimpio(n)]||EXA[nomb(n)];return r?{k:r.replace(/[*<]/g,''),v:r.includes('*'),e:r.includes('<')}:null};
-/* miniatura (listas): la mitad de fotogramas, en fig/m */
-const MINI=/^(s|mi)$/,figK=(k,c,e)=>{const m=MINI.test(c),n=NFOT[k]||24,N=m?Math.max(12,12*Math.ceil(n/24)):n;return `<span class="fig ${c||''}${e?' esp':''}" aria-hidden="true" style="--g:g${N};--r:${N/12};--d:${DUR[k]||1.25}s;${/^(rope|g4comba2)$/.test(k)?'--m:normal;':''}background-image:url(../fig/${m?'m/':''}${k}.webp)"></span>`};
+/* miniatura (listas): la mitad de fotogramas, en fig/m; los de 24 o menos usan el grande */
+const MINI=/^(s|mi)$/,figK=(k,c,e)=>{const n=NFOT[k]||24,m=n>24&&MINI.test(c),N=m?Math.max(12,12*Math.ceil(n/24)):n;return `<span class="fig ${c||''}${e?' esp':''}" aria-hidden="true" style="--g:g${N};--r:${N/12};--d:${DUR[k]||1.25}s;${/^(rope|g4comba2)$/.test(k)?'--m:normal;':''}background-image:url(../fig/${m?'m/':''}${k}.webp)"></span>`};
 const figDe=(n,c)=>{const m=movDe(n);return m?figK(m.k,c,m.e):''};
 /* para la ficha: dibujo grande, músculos y, si es una variante, que se diga */
 const figFicha=n=>{const m=movDe(n);return m?`<div class="figf">${figK(m.k,'',m.e)}<p><b>Trabaja ${MUSC[m.k]}</b>${m.v?'<br>Es el movimiento base. Esta variante cambia algún detalle: míralo en la explicación o en el vídeo.':''}</p></div>`:''};
